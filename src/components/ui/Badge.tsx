@@ -1,3 +1,9 @@
+/*
+ * Small pill label (Badge) plus StatusBadge, which maps a contact's pipeline status
+ * (types/crm ContactStatus) to a label and colour. Add a row to STATUS_BADGE_CONFIG
+ * when a new ContactStatus is added. Used by ContactList, ContactDetailModal,
+ * InboxView and ImportPreviewTable.
+ */
 import React from 'react';
 import { ContactStatus } from '../../types/crm';
 

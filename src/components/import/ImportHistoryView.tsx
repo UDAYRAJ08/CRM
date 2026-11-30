@@ -1,3 +1,8 @@
+/*
+ * ImportHistoryView: the Imports page: past spreadsheet imports from import_logs (file, who,
+ * when, imported vs flagged rows) via db.getImportLogs (lib/supabase.ts).
+ * Rendered in App.tsx (activeView 'imports'). The onRefreshNeeded prop is accepted but unused.
+ */
 import React, { useState, useEffect } from 'react';
 import { ImportLog } from '../../types/crm';
 import { db } from '../../lib/supabase';

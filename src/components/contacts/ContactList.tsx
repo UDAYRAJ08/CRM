@@ -1,3 +1,19 @@
+/*
+ * ContactList: the Contacts page. App.tsx also renders it as the "LinkedIn Contacts" page,
+ * with a different `contacts` set and title (activeView 'contacts' / 'linkedin-contacts').
+ *
+ * App passes an already-filtered set: contacts that are in a list are hidden here unless the
+ * active member owns them (isListOnlyContact in lib/contactLists.ts), and contacts with a
+ * LinkedIn invite go to the LinkedIn page instead.
+ *
+ * Views: grouped by date added (default), table (keyboard: J/K, Enter, E, Esc) and cards.
+ * The bulk bar sets status, assigns owners, adds to a list, opens bulk email, and deletes (admins).
+ * Writes use db.saveContact / db.deleteContact (lib/supabase.ts) and listsDb.assign
+ * (lib/contactLists.ts), then call onRefresh so App refetches everything.
+ *
+ * Gotcha: "follow-up due" means status 'contacted' and updated_at 3+ days old. saveContact bumps
+ * updated_at on every edit, so changing a tag or owner restarts that 3-day clock.
+ */
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useToast } from '../../context/ToastContext';
@@ -61,6 +77,10 @@ interface ContactListProps {
   onRefresh: () => void;
 }
 
+/**
+ * Label and Tailwind classes for each contact status. Also used by the lists views.
+ * ContactDetailModal keeps its own copy (statusConfig) with different colours.
+ */
 export const STATUS_CONFIG: Record<
   ContactStatus,
   { label: string; dot: string; bg: string; text: string; border: string }
@@ -123,6 +143,10 @@ export const STATUS_CONFIG: Record<
   },
 };
 
+/**
+ * Website URL for a company: its website, or its name when the name looks like a domain.
+ * Duplicate of getCompanyUrl in lib/utils.ts, which the other components import.
+ */
 export function getCompanyUrl(company?: { name?: string; website?: string } | null) {
   if (!company) return '';
   const candidate =
@@ -136,6 +160,7 @@ export function getCompanyUrl(company?: { name?: string; website?: string } | nu
   return `https://${candidate}`;
 }
 
+// Badge text and urgency for a contact. updated_at stands in for "last contacted", so any edit resets it.
 function getFollowUpInfo(contact: Contact) {
   if (contact.status === 'new') {
     return {
@@ -295,11 +320,14 @@ export const ContactList: React.FC<ContactListProps> = ({
   }, [contacts]);
 
   // Saved lists for the list filter (admins and managers only).
+  // Depends on `contacts` so list counts refresh whenever App refetches.
   useEffect(() => {
     if (!isManager) return;
     listsDb.getLists().then(setSavedLists).catch(() => setSavedLists([]));
   }, [isManager, contacts]);
 
+  // Members of the filtered list. Refetched when contacts change (e.g. after "Add to list");
+  // `cancelled` drops a slow response once the user has picked another list.
   useEffect(() => {
     if (listFilter === 'all') return;
     let cancelled = false;
@@ -383,6 +411,7 @@ export const ContactList: React.FC<ContactListProps> = ({
         } else {
           comparison = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
         }
+        // Negating fits created_at (computed newest-first), but makes 'asc' sort name/company/status Z-A.
         return sortOrder === 'asc' ? -comparison : comparison;
       });
   }, [baseFilteredContacts, pipelineTab, sortBy, sortOrder]);
@@ -423,6 +452,7 @@ export const ContactList: React.FC<ContactListProps> = ({
           activeEl.tagName === 'SELECT' ||
           (activeEl as HTMLElement).isContentEditable);
 
+      // Window-level listener: stay out of the way while typing or while any drawer/modal is open.
       if (isInput || document.querySelector('[role="dialog"]')) return;
       // Leave arrow keys to page scrolling until a row is active
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && focusedIndex < 0) return;
@@ -479,6 +509,7 @@ export const ContactList: React.FC<ContactListProps> = ({
   }, [filteredContacts, selectedIds]);
 
   // Bulk Status Update
+  // One request per contact, in sequence (each also clears the query cache): slow for hundreds of rows.
   const handleBulkStatusChange = async (newStatus: ContactStatus) => {
     if (!newStatus || selectedContacts.length === 0) return;
     try {

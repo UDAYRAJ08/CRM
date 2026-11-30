@@ -1,3 +1,13 @@
+/*
+ * Sticky top bar, rendered by App.tsx above every view.
+ * - On Contacts / LinkedIn Contacts it shows the search box (searchQuery state lives
+ *   in App); on other views, a page title on mobile only.
+ * - Buttons: inbox sync, Import, Add Contact, and the user menu (Invite Colleagues,
+ *   Switch Persona -> TeamMemberModal, Sign Out).
+ * - Invite Colleagues is shown to everyone; InviteModal itself blocks non-admins
+ *   from sending.
+ * - onNavigateHome is accepted in props but not used here.
+ */
 import React, { useEffect, useState } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useAuth } from '../../context/AuthContext';

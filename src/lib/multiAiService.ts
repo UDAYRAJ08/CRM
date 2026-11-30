@@ -2,6 +2,13 @@
 // MULTI-AI COMPLETION ENGINE
 // Unified interface for OpenAI, Anthropic Claude, Google Gemini, Groq, DeepSeek, OpenRouter
 // Includes automatic failover, response parsing, and high-fidelity local generator
+// Order of attempts: (1) the preferred provider, then, if auto-fallback is on, every other provider
+// that has a key, all called directly from the browser with keys from aiConfig; (2) the Supabase
+// edge function generate-ai-draft (needs VITE_SUPABASE_FUNCTIONS_URL, VITE_SUPABASE_ANON_KEY and a
+// signed-in session; the server uses its own keys); (3) generateLocalSynthesizedResponse below.
+// Callers: aiService, aiBulkEmailGenerator, linkedinAutomationService.
+// Gotcha: it does not throw when providers fail. Step (3) returns fixed sample copy with a hard-coded sender name and
+// {{merge tags}}, marked provider 'local_fallback'; callers must check that before using the text.
 // ==============================================================================
 
 import {
@@ -147,6 +154,7 @@ export async function executeAICompletion(
   }
 
   // If Supabase edge function is available, try it before local fallback
+  // Note: it is asked for the preferred provider only, and its error responses are ignored here.
   const edgeFunctionsUrl = (import.meta as any).env?.VITE_SUPABASE_FUNCTIONS_URL;
   const anonKey = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY;
   const accessToken = supabase ? (await supabase.auth.getSession()).data.session?.access_token : undefined;

@@ -1,15 +1,19 @@
 # Lightweight Internal Team CRM
 
-A lightweight, collaborative internal CRM web app for small teams (3–10 people) to manage shared contacts, log interactions (calls, meetings, notes, emails), draft AI-assisted emails with Claude Sonnet, send communications via Resend, and track follow-up tasks.
+A lightweight, collaborative internal CRM web app for small teams (3–10 people) to manage shared contacts, log interactions (calls, meetings, notes, emails), draft AI-assisted emails (Claude, OpenAI, Gemini and others), send them through the user's own Outlook/Gmail (Composio) or Resend, and track follow-up tasks.
+
+> **New to this codebase?** Start with [docs/HANDOVER.md](docs/HANDOVER.md) (architecture, data flows,
+> database setup order, testing) and [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) (bugs, security gaps,
+> tech debt). Every source file also starts with a header comment explaining what it does.
 
 ---
 
 ## Features
 
-1. **Password-Free Name-Picker Attribution**:
-   - On load, team members choose their name from `team_members` (or create a new profile).
-   - Every note, interaction, email, contact creation, and task is cleanly attributed to the active user.
-   - One-click switcher in the top navigation bar.
+1. **Sign-in and Team Attribution**:
+   - Team members sign in with Supabase Auth (email + password). Each login is linked to a `team_members` row.
+   - Every note, interaction, email, contact creation, and task is attributed to the active team member.
+   - "Switch Active User" in the top bar lets one login act as another member (PIN-protected; a convenience, not a security boundary).
 
 2. **Excel & CSV Batch Import with Intelligent Deduplication**:
    - Accepts `.xlsx`, `.xls`, and `.csv` files.
@@ -47,7 +51,7 @@ A lightweight, collaborative internal CRM web app for small teams (3–10 people
    - Chronological logging to the contact's CRM timeline under the **`in`** badge.
 
 6. **Composio / Microsoft 365 Outlook Inbound Reply Tracking**:
-   - Automatic polling of incoming emails from Microsoft 365 (`udaysharma@ingversionsdigital.com`).
+   - Automatic polling (every 5 minutes, while a CRM tab is open) of incoming emails from the connected Microsoft 365 mailbox.
    - Maps inbound replies against CRM contacts and automatically logs replies to the contact's timeline.
    - Auto-advances prospect pipeline status to **`Qualified`**.
 
@@ -170,9 +174,13 @@ Only CRM team members can use the connector. A signed-in user with no `team_memb
   Admins can then save an import as a list, assign "next N unassigned" contacts to a team member,
   and see every assignment, owner change and status change on the Activity page. Without it, list
   actions fail with a "function not found" error.
-- Apply `supabase/security_hardening.sql` (and review `supabase/persona_pin_and_rls.sql`) in the
-  Supabase SQL editor. The default policies let any authenticated user read and write every table;
-  tighten them to roles before onboarding people outside the core team.
+- Apply `supabase/security_hardening.sql` in the Supabase SQL editor (before `audit_fixes.sql`).
+  **Do not run `supabase/persona_pin_and_rls.sql`**: it is superseded and re-opens policies the
+  hardening files tightened. The full run order for a fresh project is in
+  [docs/HANDOVER.md §6.2](docs/HANDOVER.md#62-order-on-a-fresh-supabase-project).
+- The default policies let any authenticated user read and write every table, and anyone who can
+  sign up becomes a team member. Disable public sign-ups in Supabase and tighten policies to roles
+  before onboarding people outside the core team.
 
 ---
 
@@ -183,9 +191,13 @@ src/components/   UI, grouped by feature (contacts, email, linkedin, pipeline, .
 src/context/      Auth, Team and Toast providers
 src/lib/          Services: supabase data layer, email, AI, LinkedIn, parsing
 src/lib/__tests__ Unit tests for pure logic
-api/              Vercel serverless functions (LinkedIn)
-supabase/         SQL schemas / migrations and Edge Functions
+api/              Vercel serverless functions: MCP connector, Composio mail proxy, OAuth metadata
+supabase/         SQL migrations (run by hand, in order) and the AI Edge Function
+extensions/       LinkedIn Chrome extension
+docs/             HANDOVER.md (developer guide), KNOWN_ISSUES.md
 ```
+
+A fuller map is in [docs/HANDOVER.md §5](docs/HANDOVER.md#5-project-layout).
 
 Heavy views (Dashboard, Pipeline, LinkedIn, Inbox...) and large modals (Excel import, composers)
 are lazy-loaded with `React.lazy`, so the initial bundle stays small.
@@ -199,8 +211,10 @@ are lazy-loaded with `React.lazy`, so the initial bundle stays small.
 3. Set your **Environment Variables** in the project settings:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY` (public by design; protected by RLS)
-   - `LINKEDIN_LI_AT` / `LINKEDIN_JSESSIONID` (optional, server-side only)
-   - See *Security notes* above before adding any other `VITE_` key.
+   - `SUPABASE_SERVICE_ROLE_KEY` (server-side only; needed by the Claude connector)
+   - `COMPOSIO_API_KEY` (server-side only; used by `api/composio.ts` to send and read mail)
+   - See *Security notes* above before adding any other `VITE_` key. The full list is in
+     [docs/HANDOVER.md §4](docs/HANDOVER.md#4-environment-variables).
 4. Deploy! Build command: `npm run build`, Output directory: `dist`.
 
 ---

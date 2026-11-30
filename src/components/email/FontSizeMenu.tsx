@@ -1,3 +1,8 @@
+/*
+ * FontSizeMenu: font-size dropdown for the email editors (EmailComposerModal, BulkEmailModal).
+ * Buttons act on mousedown with preventDefault so the editor keeps its text selection; the
+ * parent's applyFontSize then sizes that selection.
+ */
 import React from 'react';
 
 const FONT_SIZES = [

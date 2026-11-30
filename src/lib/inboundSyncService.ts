@@ -1,3 +1,12 @@
+// Inbound reply sync: reads the 50 newest messages in the connected Outlook inbox through Composio
+// (OUTLOOK_QUERY_EMAILS via /api/composio) and records the ones from leads.
+// Called from App.tsx on load, every 5 minutes while the tab is visible, and when the tab regains focus.
+// Per message: skips no-reply senders; a bounce tags the failed contact 'Bounced' and closes its auto
+// follow-ups; otherwise it matches the sender to a contact, writes an interaction plus an `emails` row
+// (status 'received'), sets replied_at on the latest outbound email and closes the auto follow-ups.
+// Gotcha: a sender who is not a contact is created as a new 'qualified' contact, so any person who
+// emails the inbox (colleague, vendor) becomes a lead.
+// Gotcha: Outlook only; Gmail inboxes are never synced. localStorage: crm_last_inbox_sync, crm_active_user_email.
 import { db, supabase } from './supabase';
 import { Contact, EmailRecord, Interaction } from '../types/crm';
 import { followUpStep, composioFetch } from './emailService';
@@ -21,6 +30,8 @@ export interface InboundSyncResult {
   message: string;
 }
 
+// Returns the Outlook message array (Microsoft Graph `value`) from a Composio MCP reply (JSON or SSE),
+// or [] when the shape is not recognised.
 function parseComposioResponse(rawText: string): any[] {
   let messages: any[] = [];
 

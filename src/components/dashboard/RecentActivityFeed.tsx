@@ -1,3 +1,9 @@
+/*
+ * "Recent Activity" list on the Dashboard. Items come from
+ * stats.recentActivity (db.getDashboardStats()); each item type
+ * (email_sent, reply_received, contact_added, interaction) has its own icon in
+ * typeConfig. Add an entry there if a new DashboardActivityItem type is added.
+ */
 import React from 'react';
 import { Mail, UserPlus, MessageSquare, Phone, CalendarCheck, FileText } from 'lucide-react';
 import { DashboardActivityItem } from '../../types/crm';

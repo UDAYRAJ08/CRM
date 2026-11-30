@@ -1,3 +1,8 @@
+/*
+ * Drill-down dialog opened by clicking a bar in the Dashboard chart. Loads the
+ * emails sent on that local day with db.getEmailsForDay(date) and marks which ones
+ * got a reply. Read-only; rendered by DashboardView.
+ */
 import React, { useEffect, useState } from 'react';
 import { Mail, User, CheckCircle2, Clock, Loader2, ExternalLink } from 'lucide-react';
 import { Modal } from '../ui/Modal';

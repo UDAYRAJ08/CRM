@@ -1,3 +1,14 @@
+/*
+ * ContactDetailModal: right-hand slide-over for one contact: stage dropdown, next-step buttons
+ * (email / LinkedIn / reminder), contact details, custom fields, and tabs for timeline,
+ * emails, reminders and deals.
+ * Rendered once in App.tsx; it opens whenever App's selectedContact is set (Contacts, Lists,
+ * Inbox, Pipeline, Follow-ups and Activity all set it).
+ * Reads db.getInteractions / getEmails / getReminders / getDeals; writes db.saveContact,
+ * addInteraction, toggleReminder, deleteContact (lib/supabase.ts). Deals open pipeline/DealModal.
+ * Permissions (client-side): edit needs canEditContacts (admins, managers); delete is admin-only.
+ * Gotcha: statusConfig below duplicates STATUS_CONFIG in ContactList.tsx with other colours.
+ */
 import React, { useState, useEffect } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useToast } from '../../context/ToastContext';
@@ -134,6 +145,7 @@ export const ContactDetailModal: React.FC<ContactDetailModalProps> = ({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false);
 
+  // There is no per-contact reminders query, so all reminders are loaded and filtered here.
   const fetchDetails = async () => {
     if (!contact) return;
     setIsLoadingDetails(true);
@@ -168,6 +180,7 @@ export const ContactDetailModal: React.FC<ContactDetailModalProps> = ({
   const handleStatusChange = async (newStatus: ContactStatus) => {
     try {
       await db.saveContact({ id: contact.id, status: newStatus });
+      // A note makes the stage change visible on the contact's timeline.
       await db.addInteraction({
         contact_id: contact.id,
         type: 'note',

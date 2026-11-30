@@ -2,6 +2,13 @@
 // Secure Multi-AI Backend Proxy (Anthropic, OpenAI, Gemini, Groq, DeepSeek)
 // Keeps all API keys safely stored on the server side so client browsers never expose raw keys.
 // Deno runtime
+// Caller: multiAiService.executeAICompletion, only after every browser-side provider key has failed
+// or is missing. Requires a Supabase Auth bearer token whose user is linked to a team_members row.
+// Env (Supabase function secrets): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY,
+// OPENAI_API_KEY, GEMINI_API_KEY, GROQ_API_KEY, DEEPSEEK_API_KEY.
+// Returns { success, provider, raw, subject, body } or { error } with a non-2xx status.
+// Gotcha: 'openrouter' is accepted in the type but has no branch, so it returns an empty draft.
+// Deploy: `supabase functions deploy generate-ai-draft`.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";

@@ -1,3 +1,12 @@
+/*
+ * ActivityLogView: team activity feed. Merges list and assignment events (activity_logs), outbound
+ * emails and logged interactions, newest first, 50 per page, filterable by member, list and dates.
+ * Rendered in App.tsx as the Activity page (managers/admins only; others get NotFound) and in
+ * ListDetailView's Activity tab with listId set.
+ * Data: listsDb.getActivityFeed (lib/contactLists.ts), keyset-paged by an (at, key) cursor.
+ * activity_logs rows are written only by SQL (supabase/contact_lists.sql): the list functions,
+ * plus a trigger that logs every owner or status change on contacts, whatever made it.
+ */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { History, RefreshCw } from 'lucide-react';
@@ -81,6 +90,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({ listId, contac
   };
 
   const describe = (i: ActivityFeedItem): React.ReactNode => {
+    // No actor id: the change was made without a signed-in team member (e.g. a connector or service key).
     const actor = member(i.actorId) ?? 'System / Claude connector';
     if (i.kind === 'email') {
       return (

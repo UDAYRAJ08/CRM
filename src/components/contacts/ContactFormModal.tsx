@@ -1,3 +1,12 @@
+/*
+ * ContactFormModal: create or edit one contact (name, email, phone, title, company, owner,
+ * status, tags). Rendered once in App.tsx; opened by "Add contact" and the edit buttons in
+ * ContactList / ContactDetailModal.
+ * Uses db.getCompanies, db.addCompany (a typed new company name is created first) and
+ * db.saveContact (lib/supabase.ts), which clears the query cache; App refetches in onSaveComplete.
+ * Permissions: anyone can create; editing needs canEditContacts (admins, managers), checked
+ * only here in the client.
+ */
 import React, { useState, useEffect } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useToast } from '../../context/ToastContext';

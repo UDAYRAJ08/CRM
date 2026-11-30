@@ -1,3 +1,10 @@
+/*
+ * AddToListModal: "Add to list" dialog from the Contacts bulk bar (rendered by ContactList.tsx).
+ * Puts the selected contacts in an existing non-archived list or a new one, via
+ * listsDb.getLists / createList / addToList (lib/contactLists.ts).
+ * Gotcha: a contact in any list disappears from the Contacts page unless the viewer owns it
+ * (isListOnlyContact), so "added" contacts can seem to vanish.
+ */
 import React, { useEffect, useState } from 'react';
 import { listsDb } from '../../lib/contactLists';
 import { useTeam } from '../../context/TeamContext';

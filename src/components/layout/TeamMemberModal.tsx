@@ -1,3 +1,15 @@
+/*
+ * "Switch Active User" / persona picker. Rendered once in App.tsx; opens when
+ * TeamContext.isPickerOpen is true (Header or MobileNavDrawer "Switch persona").
+ * - Picking a member asks for that member's PIN; a member with no PIN is asked to
+ *   set one instead. Admins can skip the PIN ("Administrator Override").
+ * - Switching changes TeamContext.activeMember, which changes who actions are
+ *   attributed to and what usePermissions shows. It does not change the Supabase
+ *   login, so database (RLS) rights stay those of the signed-in user.
+ * - "Make Admin" / "Promote" buttons show for every user; the database trigger in
+ *   supabase/audit_fixes.sql rejects the change unless the login is an Admin.
+ * - "Clear Local Data" wipes only the localStorage fallback data, then reloads.
+ */
 import React, { useState } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useToast } from '../../context/ToastContext';
@@ -202,6 +214,7 @@ export const TeamMemberModal: React.FC = () => {
       <Modal
         isOpen={isPickerOpen}
         onClose={() => {
+          // Cannot be dismissed until a persona is active.
           if (activeMember) {
             setIsPickerOpen(false);
           }

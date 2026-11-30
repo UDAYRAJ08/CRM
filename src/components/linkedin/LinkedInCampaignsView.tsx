@@ -1,3 +1,6 @@
+// Campaigns tab of the LinkedIn page: list, launch, pause, resume, delete, and open CampaignBuilderModal.
+// Launch fills linkedin_action_queue (linkedinService.launchCampaign); the actions then run from the
+// browser once a minute (linkedinQueueRunner.ts, started in src/App.tsx).
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Plus, Play, Pause, Trash2, Eye, MoreHorizontal,

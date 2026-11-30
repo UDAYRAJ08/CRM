@@ -1,3 +1,16 @@
+/*
+ * ListDetailView: one contact list (URL hash lists/<id>). Assign the next N unassigned contacts
+ * to yourself or a teammate, filter by owner or search, browse by date added, change owner or
+ * status per row, remove from list, rename, archive, delete, plus an Activity tab.
+ * Rendered in App.tsx, keyed by listId so all state resets when another list opens.
+ * Data: listsDb (lib/contactLists.ts) for the list row and member ids; the contact rows come from
+ * App's full `contacts` prop. Per-row owner/status edits go through db.saveContact.
+ * Permissions: any team member may rename, archive, add/remove and assign (canEditLists); only
+ * the exact 'Admin' role may delete a list (canManageLists = is_crm_admin() in
+ * supabase/contact_lists.sql, which enforces both).
+ * Deleting a list but keeping its contacts sends them back to the Contacts page (unless they
+ * are also in another list).
+ */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { Archive, ArchiveRestore, ArrowLeft, Calendar, ChevronRight, Pencil, Trash2, UserPlus } from 'lucide-react';
@@ -129,6 +142,7 @@ export const ListDetailView: React.FC<ListDetailViewProps> = ({ listId, contacts
   const handleReassign = async (memberId: string | null) => {
     try {
       const n = await listsDb.assign({ listId, memberId, contactIds: [...selected], actorId: activeMember?.id });
+      // The RPC replaces existing owners, so this only counts ids it could not find (e.g. deleted), despite the wording below.
       const skipped = selected.size - n;
       success('Contacts Assigned', `Assigned ${n} contacts to ${memberName(memberId)}.${skipped > 0 ? ` ${skipped} already had an owner.` : ''}`);
       afterChange();
@@ -147,6 +161,7 @@ export const ListDetailView: React.FC<ListDetailViewProps> = ({ listId, contacts
     }
   };
 
+  // Plain contact update; the contacts trigger in contact_lists.sql still logs it as 'owner_changed'.
   const handleOwnerChange = async (contactId: string, ownerId: string | null) => {
     try {
       await db.saveContact({ id: contactId, owner_id: ownerId });

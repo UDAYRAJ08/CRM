@@ -1,3 +1,5 @@
+// Analytics tab of the LinkedIn page. Campaign totals and the 20 most recent queue rows from
+// getLinkedInAnalytics(). Covers campaigns only: Prospecting Agent and MCP invites are not counted.
 import React, { useState, useEffect, useCallback } from 'react';
 import { BarChart3, TrendingUp, CheckCircle2, MessageSquare, UserPlus, Activity, RefreshCw } from 'lucide-react';
 import { getLinkedInAnalytics } from '../../lib/linkedinService';

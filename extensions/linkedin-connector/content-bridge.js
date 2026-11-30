@@ -1,6 +1,8 @@
 // Injected only on CRM sites the user linked from the extension popup.
 // Relays the CRM page's requests to the extension service worker and posts
 // the answer back to the same page. The service worker re-checks the origin.
+// Page side of this protocol: src/lib/linkedinExtensionBridge.ts. ALLOWED must list the same
+// message types as that file's request() and the content-script cases in background.js handle().
 
 // Wrapped in a block so a second injection does not hit "already declared" errors.
 {

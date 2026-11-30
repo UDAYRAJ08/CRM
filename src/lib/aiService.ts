@@ -2,6 +2,10 @@
 // AI EMAIL DRAFT SERVICE
 // Integrates with Multi-AI system (OpenAI, Claude, Gemini, Groq, DeepSeek, OpenRouter)
 // for personalized 1-on-1 drafts and full past conversation synthesis.
+// Caller: AIDraftAssistant (inside the email composer). Builds the prompt from the contact, their
+// past emails/interactions and the company service profile, then calls executeAICompletion.
+// Gotcha: if the reply is not usable JSON, or the call fails, it returns a built-in template draft
+// (source 'local_generator') instead of an error. Check `source` before treating a draft as AI-written.
 // ==============================================================================
 
 import { Contact, Interaction, EmailRecord } from '../types/crm';
@@ -118,6 +122,10 @@ export function buildConversationHistory(
   return items;
 }
 
+/**
+ * Returns { subject, body } for one contact. Never rejects for AI failures: falls back to a local
+ * template. Note: when multiAiService itself fell back, the parsed JSON is its fixed sample copy.
+ */
 export async function generateAIEmailDraft(options: GenerateAIDraftOptions): Promise<AIDraftResponse> {
   const profile = getCompanyServiceProfile();
   const firstName = options.contact.name.split(' ')[0] || options.contact.name;

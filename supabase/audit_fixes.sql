@@ -3,6 +3,15 @@
 -- Run this in: Supabase Dashboard → SQL Editor
 -- Safe to re-run.
 -- ============================================================
+-- Changes: allows 'linkedin' interactions, revokes API access to the LinkedIn
+-- counter resets, adds inbound email columns, replaces the team_members update
+-- policy, adds the guard_team_member_update trigger, clears stored LinkedIn creds.
+-- Depends on: schema.sql AND linkedin_schema.sql (section 4 updates
+-- linkedin_accounts and errors if that table is missing). Run after
+-- security_hardening.sql if you run that one (see its header).
+-- Needed by: inbound reply sync, LinkedIn timeline entries, admin-only role
+-- changes. contact_lists.sql must run after this file.
+-- ============================================================
 
 -- 1. Allow 'linkedin' interactions (the app and the Claude connector log them).
 alter table interactions drop constraint if exists interactions_type_check;
@@ -52,6 +61,10 @@ create policy "Users can update own team member row"
   )
   with check (auth.role() = 'authenticated');
 
+-- RLS can say WHICH rows you may update but not WHICH columns, so this trigger
+-- protects role and auth_user_id. security definer so its own team_members lookups
+-- are not filtered by RLS. Only the exact role 'Admin' is protected; is_crm_admin()
+-- in contact_lists.sql relies on that.
 create or replace function guard_team_member_update()
 returns trigger
 language plpgsql

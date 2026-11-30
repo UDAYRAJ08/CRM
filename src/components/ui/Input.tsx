@@ -1,3 +1,9 @@
+/*
+ * Form fields with a label, helper text and error message: Input, Textarea and
+ * Select (pass `options`). All forward refs to the native element.
+ * Gotcha: with no `id` or `name`, a new random id is made on every render, so the
+ * label still works but the id is not stable (avoid relying on it in tests/CSS).
+ */
 import React from 'react';
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {

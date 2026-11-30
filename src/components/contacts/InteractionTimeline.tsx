@@ -1,3 +1,8 @@
+/*
+ * InteractionTimeline: read-only list of a contact's interactions (note, call, meeting, email,
+ * linkedin) in the order the caller passes them. Rendered in ContactDetailModal's Timeline tab.
+ * No data access of its own.
+ */
 import React from 'react';
 import { Interaction } from '../../types/crm';
 import { PhoneCall, FileText, Users, Mail, Clock, User } from 'lucide-react';

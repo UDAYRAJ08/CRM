@@ -1,3 +1,13 @@
+/*
+ * AISettingsModal: AI settings in three tabs: provider keys / model / active provider /
+ * auto-fallback; the company "service profile" that AI prompts describe the business with; and
+ * a playground that test-generates bulk emails.
+ * Rendered from App.tsx, AIDraftAssistant, BulkEmailModal and EmailSettingsModal.
+ * Storage: this browser's localStorage only (lib/aiConfig.ts, lib/serviceProfile.ts), so each
+ * teammate sets up their own browser. Keys are obfuscated by lib/authCrypto.ts, not truly
+ * encrypted; VITE_* env keys, if set, are shipped inside the client bundle.
+ * Only canManageAIKeys (admins) can change keys; everyone can change models, provider and profile.
+ */
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';

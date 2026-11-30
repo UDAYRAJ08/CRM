@@ -1,3 +1,13 @@
+/*
+ * ExcelImportModal: import contacts from .xlsx / .xls / .csv. Parse, preview valid / duplicate /
+ * invalid rows, tick rows, insert, and optionally save them as a list (named after the file).
+ * Rendered in App.tsx; existingContacts is App's full contact set, used for duplicate detection.
+ * Uses parseExcelOrCsv (lib/excelParser.ts), db.getCompanies / addCompany / batchInsertContacts
+ * (inserts contacts and an import_logs row) and listsDb.createList (lib/contactLists.ts).
+ * Gotchas: rows saved as a list are inserted unassigned, so they live on the Lists page, not
+ * Contacts, until someone takes them. Ticked duplicate rows are inserted as new contacts (no
+ * merge). Missing companies are created one request at a time.
+ */
 import React, { useState, useRef } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useToast } from '../../context/ToastContext';

@@ -1,3 +1,11 @@
+/*
+ * Base dialog used by most modals. Portaled to document.body (z-50, below toasts
+ * at z-[100]). Closes on Escape, backdrop click or the X button; locks page scroll
+ * while open.
+ * Gotchas with stacked modals: each open Modal listens for Escape, so one Escape
+ * closes all of them; closing any one also re-enables page scroll.
+ * `title` may be a string or any JSX; `noPadding` removes the body padding.
+ */
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';

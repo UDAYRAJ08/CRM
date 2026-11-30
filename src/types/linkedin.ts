@@ -1,5 +1,7 @@
 // LinkedIn Outreach Types
 // Extensible: auth_type field supports 'cookie' now, 'oauth'/'hybrid' later
+// Row shapes for the linkedin_* Supabase tables (supabase/linkedin_schema.sql, claude_mcp.sql)
+// plus the campaign builder form state. Only 'cookie' is written today.
 
 export type LinkedInAuthType = 'cookie' | 'oauth' | 'hybrid';
 
@@ -30,6 +32,7 @@ export interface LinkedInAccount {
   error_message?: string | null;
 
   // Daily usage
+  // Bumped by linkedinQueueRunner.ts for campaign actions only; reset at midnight UTC by pg_cron.
   connections_sent_today: number;
   messages_sent_today: number;
   profile_views_today: number;
@@ -62,6 +65,7 @@ export interface LinkedInCampaign {
     contact_ids?: string[];
   };
 
+  // Snapshot of the audience when the campaign was created; launchCampaign queues these ids.
   contact_ids: string[];
 
   start_date: string;
@@ -108,6 +112,7 @@ export interface LinkedInCampaignStep {
   created_at: string;
 }
 
+// One scheduled LinkedIn action (linkedin_action_queue). Created by launchCampaign, executed by linkedinQueueRunner.ts.
 export interface LinkedInActionQueueItem {
   id: string;
   campaign_id: string;

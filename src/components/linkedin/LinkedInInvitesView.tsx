@@ -1,3 +1,6 @@
+// "Sent Invites" tab: LinkedIn invites Claude recorded through the MCP connector (linkedin_invites,
+// written by api/_lib/mcpTools.ts), plus the connector URL to paste into Claude. Invites sent by the
+// in-app Prospecting Agent or campaigns are not listed here.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Copy, ExternalLink, Plug, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';

@@ -2,6 +2,10 @@
 // COMPANY & SERVICE PROFILE MANAGER
 // Defines the services, value propositions, and pitch angles used by the AI
 // to generate high-converting, professional bulk outreach emails.
+// Stored per browser in localStorage 'crm_company_service_profile'; saving or resetting fires the
+// window event 'crm_service_profile_updated'. Read by aiService, aiBulkEmailGenerator and BulkEmailModal;
+// edited in AISettingsModal.
+// Gotcha: the defaults are hard-coded to one company and one named sender. Update them for a new owner.
 // ==============================================================================
 
 export interface CompanyServiceProfile {

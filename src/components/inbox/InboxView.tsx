@@ -1,3 +1,14 @@
+/*
+ * InboxView: the Inbox page: replies from contacts, newest first, with search, a stage filter,
+ * and reply / reminder / LinkedIn actions per message.
+ * Rendered in App.tsx (activeView 'inbox'). Syncing lives in App (handleSyncInbox ->
+ * syncOutlookInbox in lib/inboundSyncService.ts, on start-up, tab focus and a timer); this view
+ * only reloads when isSyncing turns false.
+ * Data: db.getAllInboundInteractions (interactions whose text holds "Subject:" / "From:" lines)
+ * plus db.getEmails() (emails table), merged and de-duplicated by contact + subject + minute.
+ * Bounce reports are dropped (isBounceMessage, lib/bounce.ts).
+ * Gotcha: the inbox is workspace-wide, not per user; "Replies to <email>" is only a label.
+ */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useAuth } from '../../context/AuthContext';
@@ -114,6 +125,7 @@ export const InboxView: React.FC<InboxViewProps> = ({
           .trim();
       }
 
+      // The same reply can exist as an interaction and an emails row; contact + subject + minute de-duplicates them.
       const key = `${contact.id}_${subject}_${inter.created_at.slice(0, 16)}`;
       if (!seenKeys.has(key)) {
         seenKeys.add(key);
@@ -132,6 +144,7 @@ export const InboxView: React.FC<InboxViewProps> = ({
     }
 
     // Emails table rows where subject starts with Inbound or status is received
+    // Heuristic: a "Re:" subject also matches replies the team sent, which then show here as inbound.
     for (const email of rawInbound.emails) {
       if (
         email.status === 'received' ||

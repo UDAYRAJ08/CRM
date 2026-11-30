@@ -1,3 +1,6 @@
+// Small pure helpers shared across the UI: initials, date formatting, status badge colours,
+// company-name cleanup, HTML stripping, contact search and Google Maps links.
+// Callers: most components, plus emailService.ts and aiService.ts. No I/O and no side effects.
 import type { Contact } from '../types/crm';
 
 export function getInitials(name?: string | null, fallback = 'U'): string {
@@ -48,6 +51,7 @@ export function formatRelativeTime(dateString?: string | null): string {
   }
 }
 
+/** Tailwind classes for a contact status badge (see ContactStatus in types/crm.ts). */
 export function getStatusColor(status?: string): string {
   switch (status?.toLowerCase()) {
     case 'new':

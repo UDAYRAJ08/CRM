@@ -1,3 +1,16 @@
+/*
+ * BulkEmailModal: one email (static template, AI-generated variation or hand-written) sent to
+ * many contacts with merge fields like {{first_name}} and {{company}}, a per-contact preview,
+ * attachments and schedule send.
+ * Rendered in App.tsx (handleOpenBulkEmail): from the Contacts bulk bar and "Follow up (N)"
+ * button, and from the Follow-ups page.
+ * Send now: one sendEmailDirectly call per contact (lib/emailService.ts), in sequence, 300 ms
+ * apart. Schedule: one localStorage draft per contact, sent later by lib/scheduledEmailRunner.ts.
+ * Contacts without an email, or tagged 'Bounced', are skipped.
+ * Gotchas: STATIC_TEMPLATES and the sender-name fallback hard-code "Uday Raj" and "Ingversions
+ * Digital". The toolbar, emoji and link code is copied from EmailComposerModal. Attachments
+ * fail for every recipient when sending through Composio (Outlook/Gmail), the default sender.
+ */
 import React, { useState, useEffect, useRef } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useAuth } from '../../context/AuthContext';
@@ -80,6 +93,7 @@ const EMOJI_LIST = [
   '😄','🤩','🤔','💭','📊','💰','🌍','🔑','🎁','📱','💻','🖥️','🔧','⚙️',
 ];
 
+// Templates and AI output are plain text; HTML (e.g. an AI body that already has tags) is kept as is.
 const formatBodyForEditor = (text: string): string => {
   if (!text) return '';
   if (/<[a-z][\s\S]*>/i.test(text)) return text;
@@ -217,6 +231,7 @@ export const BulkEmailModal: React.FC<BulkEmailModalProps> = ({
   }, [isOpen, initialTemplate]);
 
   // Keep editorRef innerHTML in sync when bodyTemplate changes externally
+  // bodyTemplate is the source of truth; the DOM is only rewritten when it differs, or typing would lose the caret.
   useEffect(() => {
     if (editorRef.current && editorRef.current.innerHTML !== bodyTemplate) {
       editorRef.current.innerHTML = bodyTemplate;

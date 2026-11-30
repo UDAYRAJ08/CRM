@@ -1,3 +1,8 @@
+/*
+ * 404 page. App.tsx shows it when the URL hash is not a known view, and also when a
+ * non-manager opens #activity. `requestedView` is the raw hash (e.g. "#foo") shown
+ * in the message. Buttons navigate via App's handleNavigate.
+ */
 import React from 'react';
 import { Compass, LayoutDashboard, Users, DollarSign, ArrowLeft } from 'lucide-react';
 import { Button } from '../ui/Button';

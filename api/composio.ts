@@ -3,6 +3,12 @@ import { adminDb, requireUser } from './_lib/auth.js';
 
 // Vercel function: proxies Composio MCP calls so the API key stays on the server.
 // Set COMPOSIO_API_KEY as a Secret in Vercel (no VITE_ prefix, which would put it in the browser bundle).
+//
+// Caller: src/lib/emailService.ts (Outlook/Gmail send and inbox sync through Composio's MCP endpoint).
+// The body is forwarded untouched; the response (JSON or SSE text) is passed straight back.
+// Uses the service-role client only to confirm the caller is a team member.
+// In `vite dev` this route is a plain proxy in vite.config.ts with NO login check.
+// Env (server only): COMPOSIO_API_KEY, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
 
 const COMPOSIO_MCP = 'https://connect.composio.dev/mcp';
 

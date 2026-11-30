@@ -1,3 +1,11 @@
+// LinkedIn Prospecting Agent logic: search people, draft AI notes, send invites one by one with delays.
+// Everything that touches LinkedIn goes through the Chrome extension (linkedinExtensionBridge.ts).
+// The `cookieOverride` parameters are accepted but ignored; they are left from the old server-side flow.
+// Callers: LinkedInAgentModal, LinkedInComposerModal, LinkedInView (quota display).
+// Writes: contacts and interactions via db (src/lib/supabase.ts). Invites sent here are NOT written to
+// linkedin_invites, so the MCP tools and the Sent Invites tab do not see them, and they do not
+// change linkedin_accounts.connections_sent_today. The only daily cap is the extension's (15/day).
+// AI notes use executeAICompletion from multiAiService.ts. Tests: src/lib/__tests__/linkedinSearchParse.test.ts.
 import { db } from './supabase';
 import { Contact } from '../types/crm';
 import { executeAICompletion } from './multiAiService';
@@ -56,6 +64,7 @@ export interface ProspectSearchFilters {
  */
 export async function fetchLinkedInQuota(): Promise<LinkedInQuotaInfo> {
   // The extension counts invites, since it is the one sending them.
+  // When the extension is not reachable this returns a made-up full quota (15 left), not an error.
   const quota = await extensionQuota();
   if (quota) {
     return {
@@ -369,6 +378,7 @@ export async function sendLinkedInConnectionInvite({
     }
 
     void cookieOverride; // The extension uses the browser's own LinkedIn session.
+    // Without a profile URL the vanity is guessed from the contact's name, which can miss or hit the wrong person.
     const vanityMatch = (targetUrl || '').match(/linkedin\.com\/in\/([^/?#]+)/i);
     const vanity = vanityMatch
       ? decodeURIComponent(vanityMatch[1])
@@ -459,6 +469,9 @@ export async function sendLinkedInConnectionInvite({
 
 /**
  * Dispatch a batch of approved prospects with safe human-like randomized delays (45–150s)
+ * Runs in the open browser tab with setTimeout. Closing the tab or aborting `signal` stops it;
+ * LinkedInAgentModal aborts only from its Stop/close buttons, not when the view unmounts.
+ * Mutates each prospect's `status` in place.
  */
 export async function dispatchAgentBatchWithJitter({
   prospects,

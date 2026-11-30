@@ -2,6 +2,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // CRM tools exposed to Claude over MCP. Each tool runs as the signed-in team member.
+//
+// Called only by api/mcp.ts. ctx.db is the service-role client (no RLS), so team-wide reads are intended:
+// invites are de-duplicated across the whole team by linkedin_vanity (unique column, see supabase/claude_mcp.sql).
+// Tables: linkedin_invites, linkedin_accounts (daily_connection_limit), contacts, companies, interactions.
+// Throw ToolError for messages Claude should see; any other error becomes a generic message.
+// Tests: src/lib/__tests__/mcpApi.test.ts.
+// These invites are separate from the in-app Prospecting Agent and campaigns, which do not write linkedin_invites.
 
 export const DEFAULT_DAILY_LIMIT = 25;
 
@@ -48,6 +55,8 @@ function check<T>(r: { data: T; error: any }): T {
   return r.data;
 }
 
+// Today's quota for invites recorded through MCP only. It counts linkedin_invites rows, not the
+// extension's own counter or linkedin_accounts.connections_sent_today.
 async function usage(ctx: ToolContext) {
   const since = new Date();
   since.setUTCHours(0, 0, 0, 0); // matches the LinkedIn daily counters, which reset at midnight UTC
@@ -65,6 +74,7 @@ async function usage(ctx: ToolContext) {
 
 const INVITE_FIELDS = 'id, contact_id, linkedin_url, name, headline, company, note, status, sent_at, accepted_at, sender:team_members(name)';
 
+// The DB stores 'pending' | 'accepted'; Claude sees 'not_accepted' | 'accepted'.
 function shapeInvite(row: any) {
   if (!row) return null;
   const { sender, status, ...rest } = row;
@@ -237,6 +247,8 @@ async function searchContacts(ctx: ToolContext, args: Args) {
 
 const linkedinUrlProp = { type: 'string', description: 'LinkedIn profile URL, e.g. https://www.linkedin.com/in/jane-doe' };
 
+// The tool list Claude sees. `run` is stripped from tools/list in api/mcp.ts. Claude decides when to
+// call a tool from these descriptions (plus INSTRUCTIONS in api/mcp.ts), so edit them with care.
 export const TOOLS = [
   {
     name: 'check_linkedin_invite',

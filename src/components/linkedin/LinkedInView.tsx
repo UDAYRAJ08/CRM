@@ -1,3 +1,6 @@
+// The "LinkedIn" page (#linkedin), lazy-loaded by src/App.tsx. Tabs: Accounts, Prospecting Agent
+// (intro card that opens LinkedInAgentModal), Campaigns, Sent Invites (Claude/MCP invites), Analytics.
+// The daily-limit figure comes from the Chrome extension's own counter (fetchLinkedInQuota).
 import React, { useState, useEffect } from 'react';
 import { Users, BarChart3, Settings, Sparkles, Shield, ArrowRight, Clock, Send } from 'lucide-react';
 import { Linkedin } from './LinkedInIcon';

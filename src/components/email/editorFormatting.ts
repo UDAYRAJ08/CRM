@@ -1,3 +1,9 @@
+/*
+ * Toolbar helpers shared by the two rich-text email editors (EmailComposerModal and
+ * BulkEmailModal). Both editors are plain contentEditable divs driven by document.execCommand /
+ * queryCommandState: deprecated browser APIs that still work. Moving to an editor library would
+ * mean replacing this file and the toolbar code in both modals.
+ */
 import { useCallback, useEffect, useState, RefObject } from 'react';
 
 export interface EditorFormatState {

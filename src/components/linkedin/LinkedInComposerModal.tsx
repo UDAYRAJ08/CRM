@@ -1,3 +1,7 @@
+// LinkedIn outreach for one contact, opened from contact screens via src/App.tsx.
+// Two paths: send a connection invite with a note through the Chrome extension
+// (sendLinkedInConnectionInvite), or copy the message and open the profile/search in a new tab
+// and log it as an interaction. The default quota of 20 shown before load is only a placeholder.
 import React, { useState, useEffect } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useToast } from '../../context/ToastContext';

@@ -1,3 +1,14 @@
+/*
+ * Sign-in / sign-up screen. App.tsx renders it whenever there is no logged-in user.
+ * Uses AuthContext (signIn/signUp), TeamContext (team list) and toasts.
+ * - Invite links (?invite=true&email=&name=&role=, built by InviteModal) open the
+ *   sign-up form pre-filled. The role picked here only lands in user_metadata;
+ *   TeamContext decides the real team role.
+ * - The Facebook/Google/Apple buttons are placeholders: they only show a toast.
+ * - The "Team Profiles" mode signs in with a member's email + password. Its button
+ *   only shows when teamMembers is non-empty; TeamContext loads members only after a
+ *   login, so in practice it appears only after someone signs out in this tab.
+ */
 import React, { useState, useEffect } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useAuth } from '../../context/AuthContext';

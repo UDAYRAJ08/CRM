@@ -4,6 +4,12 @@
 -- (deleting a list is admin only), and an activity log of assignments plus every
 -- owner/status change.
 -- Run in the Supabase SQL editor AFTER audit_fixes.sql. Safe to run again.
+-- Depends on: schema.sql (contacts, team_members, import_logs, emails, interactions)
+-- and audit_fixes.sql (its trigger is what makes role = 'Admin' trustworthy, and
+-- get_list_progress reads emails.is_inbound, which audit_fixes.sql adds).
+-- Needed by: Lists and Activity pages. src/lib/contactLists.ts calls every RPC
+-- here via supabase.rpc(); without this file they fail with "function not found".
+-- Tested: src/lib/__tests__/contactListsSql.test.ts loads this file into PGlite.
 -- ==============================================================================
 
 -- 1. Tables ---------------------------------------------------------------------
@@ -57,6 +63,9 @@ create index if not exists idx_activity_logs_actor on activity_logs(actor_id);
 create index if not exists idx_activity_logs_contact on activity_logs(contact_id);
 
 -- 2. Who is calling ---------------------------------------------------------------
+-- security definer so the lookup works no matter what team_members RLS allows.
+-- Returns null for the service role / SQL editor (no auth.uid()), so activity rows
+-- written from the MCP connector have actor_id = null.
 
 create or replace function current_member_id() returns uuid
 language sql stable security definer set search_path = public as $$
@@ -75,6 +84,8 @@ $$;
 
 -- 3. List writes -----------------------------------------------------------------
 -- Any team member creates lists and adds/removes contacts. Deleting stays admin only.
+-- These are security definer because the RLS below only lets admins write
+-- contact_list_members directly; the functions do the member check and log the change.
 
 create or replace function create_contact_list(
   p_name text,
@@ -165,6 +176,7 @@ $$;
 
 -- Deletes a list. With p_delete_contacts, also deletes every contact in it (their emails,
 -- notes, reminders and deals cascade). Returns how many contacts were deleted.
+-- The contacts are deleted even if they also belong to another list.
 create or replace function delete_contact_list(p_list_id uuid, p_delete_contacts boolean default false) returns integer
 language plpgsql security definer set search_path = public as $$
 declare
@@ -196,6 +208,8 @@ $$;
 -- p_count: next N unassigned contacts of the list (oldest first).
 -- p_contact_ids: exactly these contacts (list optional). p_member_id null = unassign.
 -- Any team member can assign, reassign or unassign anyone (same as the Owner dropdown).
+-- "for update ... skip locked" lets two people assign "next N" from the same list at
+-- once without both grabbing the same contacts.
 
 create or replace function assign_list_contacts(
   p_list_id uuid,
@@ -260,6 +274,8 @@ end;
 $$;
 
 -- 5. Log every owner/status change, from any path (form, connector, API) ----------
+-- crm.bulk_assign is a transaction-local flag set by assign_list_contacts and
+-- team_member_dedupe.sql to skip per-contact rows when they log one summary row.
 
 create or replace function log_contact_change() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -287,6 +303,7 @@ create trigger trg_log_contact_change
   for each row execute function log_contact_change();
 
 -- 6. Reads ----------------------------------------------------------------------
+-- Not security definer: they run as the caller and rely on the read-all RLS below.
 
 create or replace function get_contact_lists()
 returns table (
@@ -349,6 +366,7 @@ drop policy if exists "Admins can write contact lists" on contact_lists;
 create policy "Admins can write contact lists"
   on contact_lists for all to authenticated using (is_crm_admin()) with check (is_crm_admin());
 -- Rename and archive come straight from the client.
+-- This allows any column, so a member could also edit created_by / import_log_id.
 drop policy if exists "Members can update contact lists" on contact_lists;
 create policy "Members can update contact lists"
   on contact_lists for update to authenticated

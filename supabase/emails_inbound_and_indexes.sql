@@ -5,6 +5,12 @@
 -- schema.sql predates inbound reply tracking: the app writes
 -- sender_email / is_inbound and status = 'received', which the original
 -- check constraint rejects. This brings a fresh database in line with the code.
+--
+-- Depends on: schema.sql (emails, contacts, reminders, deals, import_logs).
+-- Overlap: audit_fixes.sql section 2b repeats the column + constraint part, so
+-- running either is enough for those; only this file adds the indexes below.
+-- Needed by: inbound reply sync (src/lib/inboundSyncService.ts) and paged list
+-- loading (fetchAllPages in src/lib/supabase.ts).
 -- ============================================================
 
 alter table emails add column if not exists sender_email text;

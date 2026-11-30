@@ -3,6 +3,9 @@ import { baseUrl } from './mcp.js';
 
 // Served at /.well-known/oauth-protected-resource and /.well-known/oauth-authorization-server
 // (see vercel.json). Points MCP clients at Supabase Auth, which runs the actual OAuth 2.1 server.
+// The OAuth 2.1 server must be enabled in the Supabase dashboard, with its consent URL set to
+// /oauth/consent on this site (src/components/auth/OAuthConsentPage.tsx).
+// Env (server): SUPABASE_URL (falls back to VITE_SUPABASE_URL).
 export default async function handler(req: any, res: any) {
   const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
   if (!supabaseUrl) return res.status(500).json({ error: 'SUPABASE_URL is not set' });

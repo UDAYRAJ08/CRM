@@ -4,6 +4,9 @@ import { supabase } from '../../lib/supabase';
 
 // Supabase's OAuth 2.1 server sends people here (/oauth/consent?authorization_id=...) when an
 // MCP client such as Claude asks to connect. The user is already signed in by the time this renders.
+// Rendered by src/App.tsx for the /oauth/consent path. Approving issues a Supabase token that
+// api/mcp.ts accepts; the server still rejects logins without a team_members row.
+// The bullet list below is descriptive only: the real scope is the tool list in api/_lib/mcpTools.ts.
 export const OAuthConsentPage: React.FC = () => {
   const authorizationId = new URLSearchParams(window.location.search).get('authorization_id');
   const [details, setDetails] = useState<OAuthAuthorizationDetails | null>(null);

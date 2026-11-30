@@ -1,3 +1,13 @@
+/*
+ * EmailSettingsModal: how this browser sends email. Composio (the user's own Outlook/Gmail, the
+ * default) or Resend (API key + from address), plus company domain and a test send. Links to
+ * AISettingsModal. Rendered in App.tsx.
+ * Everything is saved in this browser's localStorage (crm_resend_api_key, crm_sender_email,
+ * crm_company_domain, crm_use_composio, crm_composio_api_key) and read by sendEmailDirectly in
+ * lib/emailService.ts; VITE_* env values are the fallbacks.
+ * Gotchas: the test recipient falls back to a hard-coded personal address; anthropicApiKey has
+ * no input on screen and only re-saves whatever is already stored.
+ */
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useTeam } from '../../context/TeamContext';

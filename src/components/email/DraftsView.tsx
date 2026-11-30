@@ -1,3 +1,10 @@
+/*
+ * DraftsView: the Drafts page: unsent and scheduled emails with search, resume (App's
+ * onResumeDraft opens EmailComposerModal) and delete. Rendered in App.tsx (activeView 'drafts').
+ * Drafts live only in this browser's localStorage (db.getDrafts / deleteDraft in
+ * lib/supabase.ts), not in Supabase: they don't follow a user to another browser or machine.
+ * Reloads on the 'crm_drafts_updated' event and on window focus.
+ */
 import React, { useState, useEffect, useCallback } from 'react';
 import { Contact } from '../../types/crm';
 import { db, EmailDraft } from '../../lib/supabase';
@@ -58,6 +65,7 @@ export const DraftsView: React.FC<DraftsViewProps> = ({
     };
 
     window.addEventListener('crm_drafts_updated', handleDraftsChange);
+    // Focus catches drafts changed in another tab (same localStorage, but no event reaches this one).
     window.addEventListener('focus', handleDraftsChange);
 
     return () => {

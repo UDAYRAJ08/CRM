@@ -1,6 +1,14 @@
 // LinkedIn Service Library
 // Handles all Supabase DB operations for LinkedIn integration.
 // Designed to be auth-type agnostic — cookie now, OAuth/hybrid later.
+//
+// Current state: no LinkedIn cookies are stored anywhere in the database. A "connected" account is a
+// linkedin_accounts row (one per team member) marked active; the Chrome extension does the real
+// LinkedIn work with the browser's own session (see linkedinExtensionBridge.ts).
+// Tables: linkedin_accounts, linkedin_campaigns, linkedin_campaign_steps, linkedin_action_queue,
+// linkedin_invites. Runs in the browser with the user's Supabase session, so RLS applies.
+// Callers: the components in src/components/linkedin, linkedinQueueRunner.ts, src/App.tsx.
+// Functions throw the Supabase error on failure unless noted.
 
 import { supabase, fetchAllPages, db } from './supabase';
 import { requestLinkedInSession } from './linkedinExtensionBridge';
@@ -33,6 +41,7 @@ async function getAuthToken(): Promise<string | null> {
 // ==============================================================================
 
 // Fields that must NEVER be sent to the browser — cookies live server-side only.
+// (Today li_at_encrypted / jsessionid_encrypted are always written as null; the list still keeps them out.)
 const SAFE_ACCOUNT_FIELDS = `
   id,
   team_member_id,
@@ -85,6 +94,10 @@ export async function getMyLinkedInAccount(teamMemberId: string): Promise<Linked
   return data ? normalizeAccount(data) : null;
 }
 
+/**
+ * Creates or replaces the member's linkedin_accounts row as active. liAt/jsessionId are ignored.
+ * Also resets the three *_today counters to 0, so reconnecting clears today's usage.
+ */
 export async function connectLinkedInCookie(
   teamMemberId: string,
   liAt: string,
@@ -131,6 +144,7 @@ export async function connectLinkedInCookie(
   return normalizeAccount(data);
 }
 
+/** Re-reads the profile through the extension (failure is only logged), then returns the stored row. */
 export async function refreshLinkedInAccount(accountId: string): Promise<LinkedInAccount> {
   // Read the profile from the user's own browser via the extension, never from a server.
   try {
@@ -176,6 +190,7 @@ export async function updateLinkedInProfile(
   if (error) throw error;
 }
 
+/** Marks the account disconnected. Campaign rows are not changed; the queue runner just skips non-active accounts. */
 export async function disconnectLinkedInAccount(accountId: string): Promise<void> {
   const { error } = await getClient()
     .from('linkedin_accounts')
@@ -333,6 +348,9 @@ export async function deleteCampaign(id: string): Promise<void> {
 }
 
 // Launch a campaign: change status to 'active' and populate the action queue
+// Rows are then executed in the browser by linkedinQueueRunner.ts.
+// Scheduling uses only start_date, working_hours_start and each step's delay/jitter;
+// working_days, working_hours_end and end_date are saved but not applied.
 export async function launchCampaign(campaignId: string): Promise<void> {
   // Get campaign with steps
   const campaign = await getCampaignById(campaignId);
@@ -498,6 +516,7 @@ export async function getInvitedContactIds(): Promise<Set<string>> {
   return new Set((data ?? []).flatMap((r) => (r.contact_id ? [r.contact_id] : [])));
 }
 
+/** Manual accepted/pending toggle from the Sent Invites tab; logs an interaction when marked accepted. */
 export async function setLinkedInInviteStatus(
   invite: LinkedInInvite,
   status: LinkedInInvite['status'],

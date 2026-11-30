@@ -1,3 +1,8 @@
+/*
+ * Desktop left sidebar (hidden below the md breakpoint; MobileNavDrawer replaces it).
+ * Rendered by App.tsx, which passes the active view, badge counts and settings
+ * callbacks. Menu items come from navItems.tsx; Activity shows only for managers.
+ */
 import React from 'react';
 import { Layers, Sparkles, Settings } from 'lucide-react';
 import { buildNavSections, NavList } from './navItems';

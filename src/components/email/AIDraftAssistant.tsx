@@ -1,3 +1,12 @@
+/*
+ * AIDraftAssistant: AI panel inside EmailComposerModal. Pick a goal, tone, extra instructions and
+ * provider, then generate a subject + body for one contact and hand it to the composer.
+ * Uses generateAIEmailDraft / buildConversationHistory (lib/aiService.ts) with the contact's past
+ * emails (db.getEmails when the parent passes none) and interactions, so a reply can follow
+ * the thread ("Read conversation" toggle).
+ * Provider, model and keys come from lib/aiConfig.ts (this browser's localStorage); it listens
+ * for 'crm_ai_config_updated' to pick up changes saved in AISettingsModal.
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useToast } from '../../context/ToastContext';

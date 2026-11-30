@@ -1,3 +1,7 @@
+// Parses an uploaded .xlsx/.csv into contact rows for the import preview (ExcelImportModal).
+// Pure: no database writes. The modal shows the result, then saves via db.batchInsertContacts.
+// Headers are matched loosely through COLUMN_ALIASES; any other non-empty column is kept in custom_fields.
+// Gotcha: only the first sheet is read, and "first name" + "last name" columns are joined in column order.
 import * as XLSX from 'xlsx';
 import { Contact, ContactStatus, ParsedContactRow, ImportSummary } from '../types/crm';
 
@@ -26,6 +30,10 @@ function matchColumn(header: string): keyof typeof COLUMN_ALIASES | null {
   return null;
 }
 
+/**
+ * Splits rows into valid, duplicate and invalid (no name). A row is a duplicate when its email, or its
+ * phone (7+ digits), matches an existing contact or an earlier row in the same file.
+ */
 export function parseExcelOrCsv(
   fileData: ArrayBuffer | Uint8Array,
   fileName: string,
@@ -189,6 +197,7 @@ export function parseExcelOrCsv(
   };
 }
 
+/** Triggers a browser download of crm_contacts_template.xlsx (includes a deliberately invalid row). */
 export function generateSampleExcelTemplate(): void {
   const sampleData = [
     {

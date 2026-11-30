@@ -1,3 +1,14 @@
+/*
+ * PipelineView: the Pipeline (deals) page: segment tabs, stage filter, search, sort, table or
+ * kanban view, single and bulk delete. Rendered in App.tsx (activeView 'pipeline').
+ * Data: db.getDeals / deleteDeal (lib/supabase.ts, deals table). Deal writes fire the
+ * 'crm_deals_updated' window event, which reloads this page; onRefresh lets App update its
+ * open-deal count. Create/edit happens in DealModal.
+ * Gotchas: the "Shared with Me" tab really shows deals the active member owns; "Premium Deals"
+ * means value >= 10,000 in any currency; the kanban has no drag and drop (click a card to edit);
+ * there is no role check on deleting deals. Stage labels/colours are repeated in
+ * getStageBadge, the kanban columns and DealModal's STAGES.
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { Deal, DealStage, Contact } from '../../types/crm';
 import { db } from '../../lib/supabase';
@@ -136,6 +147,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({ onOpenContact, onRef
           sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
           if (new Date(d.created_at) < sevenDaysAgo) return false;
         } else if (activeTab === 'shared') {
+          // Labelled "Shared with Me", but there is no sharing model: this is "deals I own".
           if (activeMember && d.owner_id !== activeMember.id) return false;
         } else if (activeTab === 'closing_next_month') {
           if (!d.expected_close_date) return false;
@@ -173,6 +185,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({ onOpenContact, onRef
           return sortOrder === 'asc' ? res : -res;
         }
         // date
+        // "date" is the expected close date; deals without one count as 0 (the oldest).
         const dateA = a.expected_close_date ? new Date(a.expected_close_date).getTime() : 0;
         const dateB = b.expected_close_date ? new Date(b.expected_close_date).getTime() : 0;
         return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
@@ -226,6 +239,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({ onOpenContact, onRef
       variant: 'danger',
       icon: <Trash2 className="w-7 h-7 text-rose-600" />,
       onConfirm: async () => {
+        // Optimistic: remove from the table first; on failure loadDeals() restores the real state.
         try {
           setDeals((prev) => prev.filter((d) => d.id !== deal.id));
           setSelectedDeals((prev) => prev.filter((item) => item !== deal.id));

@@ -1,3 +1,14 @@
+/*
+ * Client-side role checks used to show/hide UI (buttons, nav items, forms).
+ * Used by App, Sidebar, MobileNavDrawer, Header, TeamMemberModal, InviteModal,
+ * CompaniesView, ExcelImportModal and the contacts/lists/email-settings components.
+ * - Role comes from the active persona (TeamContext.activeMember), else from the
+ *   login's user_metadata.role, else 'Sales Representative'.
+ * - isAdmin / isManager match role text loosely ("Workspace Admin", "Owner", "Head of
+ *   Sales" all count). The database only trusts role = 'Admin' exactly (see
+ *   isListAdminRole and supabase/audit_fixes.sql), so these flags hide UI but do not
+ *   protect data: RLS does.
+ */
 import { useTeam } from '../context/TeamContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -36,6 +47,7 @@ export interface Permissions {
 // The database only protects the exact 'Admin' role from self-assignment (audit_fixes.sql).
 export const isListAdminRole = (role?: string | null): boolean => role === 'Admin';
 
+/** Permission flags for the active persona. UI gating only; the database enforces the real rules. */
 export function usePermissions(): Permissions {
   const { activeMember } = useTeam();
   const { user } = useAuth();

@@ -1,3 +1,8 @@
+/*
+ * AssignMemberSelect: team member dropdown used by ContactList's bulk bar and ListDetailView.
+ * Only calls onChange for a real pick: '' is the disabled placeholder, '__none__' becomes null
+ * (unassign). Callers usually pass value="" so it acts as an action menu, not a stored value.
+ */
 import React from 'react';
 import { useTeam } from '../../context/TeamContext';
 

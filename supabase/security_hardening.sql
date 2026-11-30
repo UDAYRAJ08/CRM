@@ -2,6 +2,17 @@
 -- Security Hardening Migration
 -- Run this in: Supabase Dashboard → SQL Editor
 -- ============================================================
+-- Changes: linkedin_accounts writes limited to the account's own login; adds the
+-- linkedin_accounts_safe view; replaces the team_members update policy; adds
+-- team_members.pin.
+-- Depends on: schema.sql and linkedin_schema.sql (linkedin_accounts).
+-- Order: run BEFORE audit_fixes.sql. audit_fixes.sql drops and re-creates
+-- "Users can update own team member row" with the first-sign-in email claim.
+-- Re-run: NOT safe. The four "create policy" statements have no "drop policy if
+-- exists" and fail with "already exists" the second time (or after audit_fixes.sql).
+-- Needed by: the persona PIN in TeamContext (pin column). The app does not query
+-- linkedin_accounts_safe; it selects an explicit safe column list instead.
+-- ============================================================
 
 -- ────────────────────────────────────────────────────────────
 -- 1. TIGHTEN linkedin_accounts RLS
@@ -22,6 +33,9 @@ create policy "Users can read linkedin accounts"
 
 -- INSERT/UPDATE/DELETE: the caller must own or be linked to
 -- the team_member that owns this linkedin account.
+-- The "or auth.role() = 'service_role'" branches never match: the outer
+-- auth.role() = 'authenticated' already excludes service_role. Harmless, because
+-- the service role bypasses RLS anyway.
 create policy "Users can write their own linkedin account"
   on linkedin_accounts for insert
   with check (
@@ -119,6 +133,8 @@ create policy "Users can update own team member row"
 
 alter table team_members add column if not exists pin text;
 
+-- The PIN only gates switching the active persona in the UI (TeamContext); it is not
+-- an auth factor. Every signed-in user can read every row's pin hash.
 -- NOTE: PINs in `pin` are now SHA-256 hashes (salted with
 -- 'nexus_crm_salt_v1_secure:'). Any existing plaintext PINs
 -- continue to work until members re-set them in the app.

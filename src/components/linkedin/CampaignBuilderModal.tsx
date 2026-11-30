@@ -1,3 +1,9 @@
+// 5-step wizard (Settings, Sequence, Audience, Schedule, Review) that creates a draft LinkedIn
+// campaign via linkedinService.createCampaign. Opened by LinkedInCampaignsView.
+// The audience is resolved here, in the browser, from the `contacts` prop (tags, companies, stages)
+// and saved as a fixed list of contact ids.
+// Gotcha: `editingCampaign` only changes the title to "View Campaign"; the form is not filled from it,
+// and saving always creates a new campaign.
 import React, { useState, useEffect } from 'react';
 import {
   X, Plus, Trash2, ChevronRight, ChevronLeft, Eye, UserPlus,

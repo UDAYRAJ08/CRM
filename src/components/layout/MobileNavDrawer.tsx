@@ -1,3 +1,8 @@
+/*
+ * Slide-in navigation for small screens (md:hidden). Rendered by App.tsx and opened
+ * from the Header hamburger button. Same menu as Sidebar (navItems.tsx), plus the
+ * active persona, a "Switch persona" button (opens TeamMemberModal) and Sign out.
+ */
 import React, { useEffect } from 'react';
 import { Layers, X, LogOut, UserCheck, Settings, Sparkles } from 'lucide-react';
 import { buildNavSections, NavList } from './navItems';

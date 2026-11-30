@@ -1,6 +1,12 @@
+// Extension popup (popup.html). Shows whether this browser is signed in to LinkedIn and links or
+// unlinks the CRM site open in the active tab. Talks only to background.js (STATUS, PREPARE_LINK,
+// LINK_ORIGIN, UNLINK_ORIGIN), which accepts those messages only from extension pages.
+// linkedin.com and non-http(s) tabs can never be linked.
+
 const $ = (id) => document.getElementById(id);
 const send = (msg) => chrome.runtime.sendMessage(msg);
 
+// Keep in sync with matchPattern() in background.js: the granted pattern must match exactly.
 function matchPattern(origin) {
   const u = new URL(origin);
   return `${u.protocol}//${u.hostname}/*`;

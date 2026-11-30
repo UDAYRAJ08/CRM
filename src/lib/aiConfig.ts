@@ -1,6 +1,14 @@
 // ==============================================================================
 // MULTI-AI SYSTEM CONFIGURATION & API KEY MANAGER
 // Supports: OpenAI, Anthropic Claude, Google Gemini, Groq, DeepSeek, OpenRouter
+// Per-browser settings in localStorage: crm_ai_key_<provider> (obfuscated with encryptSecret),
+// crm_ai_model_<provider>, crm_ai_active_provider, crm_ai_auto_fallback, plus the legacy
+// crm_anthropic_api_key. Key lookup order: localStorage, then the VITE_<PROVIDER>_API_KEY env var.
+// Changes fire the window event 'crm_ai_config_updated'.
+// Callers: multiAiService, aiService, aiBulkEmailGenerator, AISettingsModal, AIDraftAssistant,
+// BulkEmailModal, EmailSettingsModal, CampaignBuilderModal.
+// Security: keys are used straight from the browser, so a VITE_*_API_KEY is public to every user
+// of the deployed app. Model ids below are hard-coded and may be retired by the providers.
 // ==============================================================================
 
 import { encryptSecret, decryptSecret, maskApiKey } from './authCrypto';
@@ -231,6 +239,7 @@ export function setSelectedModel(provider: AIProviderId, model: string): void {
   dispatchAIConfigChanged();
 }
 
+/** The saved provider if it has a key; otherwise the first provider (AI_PROVIDER_ORDER) that has one. */
 export function getActiveAIProvider(): AIProviderId {
   if (typeof window === 'undefined') return 'anthropic';
   const stored = localStorage.getItem(`${STORAGE_PREFIX}active_provider`) as AIProviderId;
@@ -312,6 +321,7 @@ export interface ConnectionTestResult {
   error?: string;
 }
 
+/** Sends a tiny completion straight to the provider. Never throws: failures come back with success=false. */
 export async function testAIConnection(
   provider: AIProviderId,
   explicitKey?: string,

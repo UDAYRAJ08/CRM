@@ -1,3 +1,11 @@
+/*
+ * "Are you sure?" dialog built on Modal; use it instead of window.confirm.
+ * onConfirm may be async: the button shows a spinner, and the dialog closes only
+ * if onConfirm resolves. If it throws, the error is logged and the dialog stays
+ * open, so the caller should show its own error toast.
+ * Optional checkbox (checkboxLabel/onCheckboxChange) for choices like "also delete
+ * contacts". `badgeLabel` is accepted but not rendered.
+ */
 import React, { useState } from 'react';
 import { Modal } from './Modal';
 import { Button } from './Button';

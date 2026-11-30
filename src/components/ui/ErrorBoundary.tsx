@@ -1,3 +1,10 @@
+/*
+ * The app's only error boundary, wrapped around <App /> in main.tsx. A render error
+ * anywhere shows a full-screen "Something went wrong" card with a reload button.
+ * It also handles stale deploys: when a lazy chunk from an old build is gone, it
+ * reloads the page once (flag in sessionStorage) instead of showing the error.
+ * main.tsx calls reloadOnce() for Vite's preload errors too. Tests: ErrorBoundary.test.ts.
+ */
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from './Button';

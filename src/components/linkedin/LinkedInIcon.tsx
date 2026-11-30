@@ -1,3 +1,4 @@
+// LinkedIn logo as an inline SVG. Used where lucide-react has no LinkedIn icon (nav, inbox, LinkedIn pages).
 import React from 'react';
 
 export const LinkedInIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
@@ -11,4 +12,5 @@ export const LinkedInIcon: React.FC<{ className?: string }> = ({ className = 'w-
   </svg>
 );
 
+// Same name as lucide-react's `Linkedin` icon, so it can stand in for it next to other lucide imports.
 export const Linkedin = LinkedInIcon;

@@ -2,6 +2,13 @@
 -- Claude MCP connector: LinkedIn invites sent by an AI agent (Claude in Chrome)
 -- Run once in the Supabase SQL editor. Safe to re-run.
 -- ==============================================================================
+-- Creates: linkedin_invites (team-wide log of LinkedIn connection requests).
+-- Depends on: schema.sql (contacts, team_members).
+-- Needed by: the Claude MCP connector (api/mcp.ts, api/_lib/mcpTools.ts, which write
+-- with the service-role key) and LinkedIn Outreach > Sent Invites
+-- (src/components/linkedin/LinkedInInvitesView.tsx).
+-- Run linkedin_connected.sql after this one.
+-- ==============================================================================
 
 -- One row per LinkedIn profile ever invited (team-wide), so nobody is invited twice.
 -- Rows are never deleted: "pending" shows as "Not accepted" until it flips to "accepted".

@@ -1,3 +1,11 @@
+/*
+ * Companies page (#companies). Lazy-loaded by App.tsx, which passes all contacts
+ * (not the filtered Contacts-page list) and onSelectContact (opens
+ * ContactDetailModal).
+ * Loads companies and deals itself on mount; contacts are grouped by company_id.
+ * Only canManageCompanies (admins/managers) see "Add Company". There is no
+ * edit/delete, no loading spinner and no empty state here.
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { Company, Contact, Deal } from '../../types/crm';
 import { db } from '../../lib/supabase';

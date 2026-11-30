@@ -2,6 +2,15 @@
 -- LINKEDIN PROSPECTING AGENT SCHEMA EXTENSION
 -- Adds agent search batching, weekly quotas, and prospect deduplication
 -- ==============================================================================
+-- Creates: weekly counter columns on linkedin_accounts, linkedin_agent_batches,
+-- linkedin_agent_prospects, reset_linkedin_weekly_counters().
+-- Depends on: schema.sql and linkedin_schema.sql (linkedin_accounts).
+-- Re-run: NOT safe. The two "create policy" statements have no "drop policy if
+-- exists" and fail the second time; everything else is idempotent.
+-- Optional: as of 2026-11 nothing in src/ or api/ reads these tables or the weekly
+-- columns, and no cron job calls reset_linkedin_weekly_counters(). Looks like an
+-- unfinished prospecting-agent feature.
+-- ==============================================================================
 
 -- 1. Add weekly limits and tracking to linkedin_accounts
 alter table if exists linkedin_accounts
@@ -89,6 +98,8 @@ create policy "Authenticated users can manage linkedin agent prospects"
   with check (auth.role() = 'authenticated');
 
 -- 6. Helper to reset weekly counters (runs on Monday midnight)
+--    Note: no cron.schedule for it exists in any file; schedule it by hand if used.
+--    audit_fixes.sql revokes EXECUTE from API roles.
 create or replace function reset_linkedin_weekly_counters()
 returns void language sql security definer as $$
   update linkedin_accounts

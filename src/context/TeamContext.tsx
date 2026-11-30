@@ -1,3 +1,17 @@
+/*
+ * Team members and the "active member" (persona). Provided in App.tsx inside
+ * AuthProvider; read with useTeam() by usePermissions, Header, TeamMemberModal,
+ * LoginPage, InviteModal and many views.
+ * - On login, refreshTeam() links the Supabase user to a team_members row:
+ *   by auth_user_id, else by matching email (and links it), else creates a row
+ *   (first ever member becomes 'Admin', everyone else 'Sales Representative').
+ * - activeMember is the persona actions are attributed to. It starts as your own
+ *   row but "Switch Active User" (TeamMemberModal) can change it; the choice is
+ *   kept in localStorage (crm_active_member_id) and restored on reload without a PIN.
+ * - Database permissions (RLS) follow the Supabase login, not the persona.
+ * - PINs are SHA-256 hashes (lib/authCrypto) checked in the browser.
+ * - teamMembers is empty while signed out: refreshTeam() needs a user id.
+ */
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { TeamMember } from '../types/crm';
 import { db, invalidateCache } from '../lib/supabase';
@@ -112,6 +126,7 @@ export const TeamProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshTeam();
   }, [refreshTeam]);
 
+  // No PIN check here: TeamMemberModal verifies the PIN before calling this.
   const setActiveMember = (member: TeamMember) => {
     setActiveMemberState(member);
     localStorage.setItem(ACTIVE_MEMBER_KEY, member.id);
@@ -195,6 +210,7 @@ export const TeamProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+/** Team list, active persona and team actions (roles, PINs, picker modal). Throws outside TeamProvider. */
 export function useTeam() {
   const context = useContext(TeamContext);
   if (!context) {

@@ -1,3 +1,11 @@
+/*
+ * DealModal: create or edit a deal (title, value, currency, stage, probability, expected close
+ * date, contact, company, owner, notes).
+ * Rendered by PipelineView (new / edit) and ContactDetailModal's Deals tab (initialContact set).
+ * Uses db.getContacts / getCompanies for the pickers and db.addDeal / updateDeal (deals table),
+ * which fire 'crm_deals_updated'.
+ * Picking a stage resets probability to that stage's default (STAGES below).
+ */
 import React, { useState, useEffect } from 'react';
 import { Deal, DealStage, Contact, Company, TeamMember } from '../../types/crm';
 import { db } from '../../lib/supabase';
@@ -145,6 +153,7 @@ export const DealModal: React.FC<DealModalProps> = ({
         company_id: companyId || null,
         owner_id: ownerId || null,
         notes: notes.trim() || null,
+        // Recomputed on every save, so editing an old won/lost deal moves its close date to today.
         actual_close_date: stage === 'won' || stage === 'lost' ? new Date().toISOString().split('T')[0] : null,
       };
 

@@ -3,6 +3,17 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import fs from 'fs'
 import path from 'path'
 
+// Vite config, plus a DEV-ONLY middleware (linkedinAutomationPlugin) for /api/linkedin/*.
+// The middleware runs only under `npm run dev`; nothing here is deployed to Vercel, where
+// /api/linkedin/* does not exist. LinkedIn work in production goes through the Chrome
+// extension (extensions/linkedin-connector) instead.
+// Of its endpoints, only /api/linkedin/launch-browser-login is still called by the app
+// (LinkedInAccountsView, LinkedInAgentModal); quota/invite/search/verify are left over from
+// the older server-side approach. These endpoints have no login check.
+// Env read from .env via loadEnv: LINKEDIN_LI_AT / VITE_LINKEDIN_LI_AT, LINKEDIN_JSESSIONID /
+// VITE_LINKEDIN_JSESSIONID (optional fallback cookies), COMPOSIO_API_KEY (dev proxy below).
+// Local state is written under scratch/ (gitignored): the quota file and a Chrome profile.
+
 // Helper for local daily quota tracking
 const QUOTA_FILE = path.resolve(process.cwd(), 'scratch', 'linkedin_quota.json');
 const MAX_DAILY_LIMIT = 20;
@@ -33,6 +44,8 @@ function incrementDailyQuota(): number {
   return updated.count;
 }
 
+// Accepts li_at/JSESSIONID as separate fields, a raw Cookie header, or a Cookie-Editor JSON export,
+// and returns a Cookie header for Voyager. Same idea as parseLinkedInCookieInput in LinkedInAgentModal.tsx.
 function parseLinkedInCookies(body: any, fallbackLiAt: string, fallbackCsrf: string) {
   let rawCookie = (body.cookieOverride?.rawCookie || '').trim();
   let activeLiAt = (body.cookieOverride?.liAt || body.liAt || fallbackLiAt || '').trim();
@@ -641,6 +654,10 @@ function linkedinAutomationPlugin(): Plugin {
         }
 
         // 5. 1-Click Visible Browser LinkedIn Connect (Automatic Session Capture)
+        // Opens a visible Chrome (Windows install path hard-coded below) with a persistent profile in
+        // scratch/chrome_linkedin_session, waits up to 3 minutes for the user to log in, then returns
+        // the LinkedIn cookies (li_at, JSESSIONID, full cookie string) to the browser in the response.
+        // Needs puppeteer-core (a devDependency) and blocks this request until login or timeout.
         if (req.url === '/api/linkedin/launch-browser-login' && req.method === 'POST') {
           try {
             const puppeteer = (await import('puppeteer-core')).default;

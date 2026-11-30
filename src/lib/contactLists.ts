@@ -14,6 +14,11 @@ import type {
 // Contact lists, assignment and the activity log. With Supabase every write goes
 // through the admin-checked SQL functions in supabase/contact_lists.sql; without
 // it (local demo mode) the same rules run against localStorage.
+// Callers: App.tsx, ListsView, ListDetailView, ActivityLogView, AddToListModal, ContactList, ExcelImportModal.
+// RPCs: get_contact_lists, create_contact_list, add_contacts_to_list, remove_contacts_from_list,
+// assign_list_contacts, delete_contact_list, get_list_progress. Direct table reads/writes:
+// contact_list_members, contact_lists (rename/archive), and activity_logs, emails, interactions (activity feed).
+// Every write calls notifyCRMEvent('crm_contacts_updated'), which also clears the db read cache.
 
 type StoredList = Omit<ContactList, 'total' | 'unassigned'>;
 type StoredMember = { list_id: string; contact_id: string; added_at: string };

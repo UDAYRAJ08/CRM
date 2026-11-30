@@ -1,3 +1,13 @@
+// Outbound email: sending, recording the send, the auto follow-up sequence, merge fields and HTML bodies.
+// Callers: EmailComposerModal, BulkEmailModal, EmailSettingsModal (test send), InviteModal,
+// scheduledEmailRunner (sendEmailDirectly); RemindersDashboard, supabase.ts, inboundSyncService (followUpStep);
+// aiService, LinkedInComposerModal (resolveContactCompany); inboundSyncService (composioFetch).
+// Providers: Composio is the default and sends from the user's own Outlook/Gmail through /api/composio.
+// Resend (through the /api/resend same-origin proxy) is used when localStorage crm_use_composio is 'false',
+// or when that is unset and VITE_EMAIL_PROVIDER=resend.
+// Settings come from localStorage (crm_composio_api_key, crm_resend_api_key, crm_use_composio,
+// crm_sender_email, crm_company_domain, crm_active_user_email), then VITE_* env vars.
+// Security: this runs in the browser, so the Resend key and any VITE_* key are readable by every user.
 import { db, supabase, DraftAttachment } from './supabase';
 import { EmailRecord, Contact, Reminder } from '../types/crm';
 import { cleanCompanyName } from './utils';
@@ -59,7 +69,9 @@ export interface SendEmailParams {
   senderEmail?: string;
   replyTo?: string;
   aiGenerated?: boolean;
+  /** Save to CRM history without sending anything. */
   logOnly?: boolean;
+  /** Resend only: sending through Composio throws if any are present. */
   attachments?: DraftAttachment[];
 }
 
@@ -301,6 +313,13 @@ async function sendViaResend(
   }
 }
 
+/**
+ * Sends one email, then saves an `emails` row ('sent' or 'failed'). With a contactId it also logs an
+ * 'email' interaction, sets the contact to 'contacted' and advances the auto follow-up reminders.
+ * Throws if delivery was tried and failed (error has .record and .isSandboxRestricted), or if it was
+ * delivered but saving to the CRM failed. With logOnly, or with Composio off and no Resend key, it
+ * does not throw: it saves the record (status 'failed', since nothing was delivered) and returns.
+ */
 export async function sendEmailDirectly(params: SendEmailParams): Promise<SendEmailResult> {
   // Configuration options
   const composioApiKey =
@@ -453,6 +472,8 @@ export async function sendEmailDirectly(params: SendEmailParams): Promise<SendEm
     }
 
     // 3. Fallback to Composio if Resend failed and Composio wasn't attempted
+    // Note: these Composio fallbacks need a key in the browser (localStorage or VITE_COMPOSIO_API_KEY),
+    // even though the server has its own, and they send without the attachments.
     if (!remoteSuccess && composioApiKey && !shouldUseComposio) {
       console.info('Attempting fallback delivery via Composio...');
       const cRes = await sendViaComposio(params.recipientEmail, params.subject, params.body, activeUserEmail);

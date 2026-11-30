@@ -1,3 +1,12 @@
+/*
+ * Dashboard page (#dashboard, the default view). Lazy-loaded by App.tsx.
+ * Fetches its own data with db.getDashboardStats() (lib/supabase.ts) instead of
+ * using App's contacts: team-wide email/reply/contact counts for today, this week
+ * and last week, a 7-day chart and a recent-activity feed.
+ * Refreshes every 3 minutes and when the tab becomes visible again. "Today" and
+ * "this week" (from Monday) use the browser's local time zone.
+ * Clicking a chart bar opens DayEmailsModal for that day.
+ */
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Mail,
@@ -98,6 +107,7 @@ export const DashboardView: React.FC = () => {
   }, [lastUpdatedISO]);
 
   // ── Weekly trend for "Activity This Week" ─────────────────────────────────
+  // Compares this partial week with all of last week, so it reads low early in the week.
   const weeklyTrend = stats
     ? stats.emailsLastWeek === 0
       ? stats.emailsThisWeek > 0

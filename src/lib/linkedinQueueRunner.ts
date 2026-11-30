@@ -2,6 +2,12 @@
 // LinkedIn Connector extension. LinkedIn revokes li_at when a server uses the session,
 // so there is no server-side runner.
 // shortcut: actions only run while a CRM tab is open with the extension linked; overdue ones run on next open.
+//
+// Caller: src/App.tsx calls runNextLinkedInAction() every 60 seconds for the active team member.
+// Rows come from linkedinService.launchCampaign(). Tables: linkedin_action_queue, linkedin_campaigns,
+// linkedin_accounts (the *_today counters, reset by the pg_cron job in supabase/linkedin_schema.sql).
+// Working hours/days are not checked here; scheduled_at is the only timing rule.
+// A row is left in 'processing' forever if the tab closes mid-action; nothing resets it.
 
 import { supabase } from './supabase';
 import { getMyLinkedInAccount } from './linkedinService';
@@ -14,6 +20,7 @@ import {
 } from './linkedinExtensionBridge';
 import type { LinkedInActionType } from '../types/linkedin';
 
+// Which linkedin_accounts columns hold today's count and the daily limit for each action type.
 const COUNTERS: Record<LinkedInActionType, { used: string; limit: string }> = {
   view_profile: { used: 'profile_views_today', limit: 'daily_view_limit' },
   send_connection: { used: 'connections_sent_today', limit: 'daily_connection_limit' },

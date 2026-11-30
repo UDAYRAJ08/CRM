@@ -1,3 +1,6 @@
+// Setup steps for the Chrome extension, shown by LinkedInAccountsView when the extension is not detected.
+// The zip link only works after `npm run build` (or `npm run pack:extension`) has created
+// public/linkedin-connector.zip; see scripts/pack-extension.mjs.
 import React, { useState } from 'react';
 import { Download, Puzzle, Link2, LogIn, CheckCircle2, RefreshCw, Copy } from 'lucide-react';
 import { Modal } from '../ui/Modal';

@@ -1,3 +1,8 @@
+/*
+ * InteractionLogger: small form in ContactDetailModal's Timeline tab to log a note, call or
+ * meeting (Ctrl/Cmd+Enter submits). Writes db.addInteraction (interactions table), credited to
+ * the active team member; the parent refetches through onInteractionAdded.
+ */
 import React, { useState } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useToast } from '../../context/ToastContext';

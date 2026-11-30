@@ -1,6 +1,16 @@
 -- ==============================================================================
 -- LIGHTWEIGHT TEAM CRM SCHEMA (SUPABASE POSTGRESQL)
 -- ==============================================================================
+-- RUN FIRST on a fresh Supabase project. Every other file in supabase/ builds on it.
+-- Creates the core tables (team_members, companies, contacts, interactions, emails,
+-- reminders, import_logs, deals), their indexes, team_members.auth_user_id, and
+-- team-wide RLS (any signed-in user can read and write almost everything).
+-- Depends on: nothing (Supabase's built-in auth schema only).
+-- Re-run: NOT safe as a whole. Tables/indexes use IF NOT EXISTS, but the
+-- "create policy" statements have no matching "drop policy if exists" and fail the
+-- second time. On an existing DB run only the section you need.
+-- Needed by: the whole app (src/lib/supabase.ts data layer).
+-- ==============================================================================
 
 -- Enable UUID generation
 create extension if not exists "uuid-ossp";
@@ -128,6 +138,8 @@ alter table team_members add column if not exists auth_user_id uuid references a
 create index if not exists idx_team_members_auth_user_id on team_members(auth_user_id);
 
 -- Helper function to resolve current team_member id from auth.uid()
+-- Not called by the app or by any policy today; contact_lists.sql has its own copy,
+-- current_member_id(), which also pins search_path (this one does not).
 create or replace function get_current_team_member_id()
 returns uuid
 language sql
@@ -166,17 +178,24 @@ create policy "Authenticated users can read team members"
   using (auth.role() = 'authenticated');
 
 -- Authenticated users can create their own member record or register
+-- The app inserts a row on first sign-in (TeamContext). Any signed-in Supabase user
+-- passes this check; audit_fixes.sql adds a trigger that stops non-admins inserting
+-- role 'Admin' or linking a row to someone else's login.
 create policy "Authenticated users can create member profile"
   on team_members for insert
   with check (auth.role() = 'authenticated');
 
 -- Users can update their own profile (or any authenticated user if unlinked)
+-- Superseded: persona_pin_and_rls.sql drops it, and audit_fixes.sql drops it again
+-- and creates "Users can update own team member row" in its place.
 create policy "Users can update own team profile"
   on team_members for update
   using (auth.role() = 'authenticated' and (auth_user_id = auth.uid() or auth_user_id is null))
   with check (auth.role() = 'authenticated');
 
 -- B. companies policies (team-wide shared access for authenticated users):
+-- B-G are deliberate: this is a small-team CRM where everyone sees every record.
+-- Ownership (contacts.owner_id) is a UI filter, not a security boundary.
 create policy "Authenticated users can manage companies"
   on companies for all
   using (auth.role() = 'authenticated')

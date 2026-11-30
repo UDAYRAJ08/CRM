@@ -1,4 +1,6 @@
 // Delivery-failure (bounce) detection for synced inbox mail. No imports: used by the db layer too.
+// Callers: inboundSyncService (tags the failed contact 'Bounced') and db.countInboundEmails (excludes bounces).
+// Detection is heuristic (sender address and subject/body wording), so unusual bounce formats can slip through.
 
 const BOUNCE_SENDER = /^(postmaster|mailer-daemon|mail-daemon|microsoftexchange[0-9a-f]*|bounces?)[@+]/i;
 const BOUNCE_TEXT =

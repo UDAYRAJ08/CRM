@@ -1,3 +1,12 @@
+/*
+ * ReminderFormModal: create or edit one follow-up reminder (contact, assignee, due date and time,
+ * note). New reminders default to tomorrow 10:00, assigned to the active member.
+ * Rendered once in App.tsx (handleOpenAddReminder: ContactDetailModal, Inbox, Follow-ups page).
+ * Writes db.saveReminder (reminders table).
+ * Gotcha: automatic follow-up reminders are recognised only by their note text
+ * ("Follow-up Step N ...", see followUpStep in lib/emailService.ts). Rewriting that note turns it
+ * into a manual reminder that sends no longer complete.
+ */
 import React, { useState, useEffect } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useToast } from '../../context/ToastContext';

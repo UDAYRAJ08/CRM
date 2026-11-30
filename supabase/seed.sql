@@ -2,6 +2,11 @@
 -- TEAM CRM SEED SCRIPT (Optional)
 -- Clean template with no dummy records.
 -- Insert your real team members below if desired.
+-- Depends on: schema.sql. Currently a no-op (everything is commented out).
+-- Usually unnecessary: the first person to sign in gets a team_members row from
+-- the app, and the guard trigger (audit_fixes.sql) lets only that very first row
+-- be created as 'Admin' by a non-admin. Run as the SQL editor (no auth.uid()),
+-- inserts here bypass that check.
 -- ==============================================================================
 
 -- Example:

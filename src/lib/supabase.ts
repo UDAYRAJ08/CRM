@@ -1,3 +1,18 @@
+// Data access layer for the whole CRM. Components, contexts and the other lib/ services read and
+// write through the `db` object below; `supabase` is also exported for auth and a few direct queries.
+// - Client: built from VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY. If they are missing or still the
+//   placeholder, `supabase` is null and every db method uses localStorage instead (keys `crm_<name>`).
+//   That "local mode" lives in one browser only and is not shared with teammates.
+// - Tables used here: team_members, companies, contacts, interactions, reminders, emails, import_logs, deals.
+//   Contact lists and the activity log are in contactLists.ts. Email drafts are always localStorage-only.
+// - Reads are cached in memory for 45s. notifyCRMEvent() clears the whole cache and fires a window event
+//   ('crm_contacts_updated', 'crm_reminders_updated', ...) that views listen to so they reload.
+// - Error handling is not uniform: most writes throw Error(message), many reads quietly fall back to
+//   localStorage on a Supabase error, and a few writes ignore errors. Read the method before relying on it.
+// Gotcha: the anon key is public (it ships in the browser bundle); Supabase RLS policies in supabase/*.sql
+// are the real access control.
+// Gotcha: this file and emailService.ts import each other (followUpStep). It works because neither uses
+// the other at module load time; keep it that way.
 import { isBounceMessage } from './bounce';
 import { followUpStep } from './emailService';
 import { createClient } from '@supabase/supabase-js';
@@ -67,6 +82,7 @@ const INITIAL_REMINDERS: Reminder[] = [];
 const INITIAL_DEALS: Deal[] = [];
 
 // Helper to load/save JSON from localStorage
+// Keys are stored as `crm_<key>`. Used for local mode and for browser-only data such as drafts.
 export function getLocal<T>(key: string, defaultVal: T): T {
   try {
     const item = localStorage.getItem(`crm_${key}`);
@@ -122,6 +138,10 @@ export function invalidateCache(prefix?: string): void {
   }
 }
 
+/**
+ * Call after any write: clears the entire read cache (not only one table) and dispatches
+ * `event` as a window CustomEvent so open views can reload their data.
+ */
 export function notifyCRMEvent(event: string): void {
   invalidateCache();
   if (typeof window !== 'undefined') {
@@ -150,6 +170,10 @@ async function deleteRemindersByIds(ids: string[]): Promise<number> {
   return removed;
 }
 
+/**
+ * Runs buildPage(from, to) (inclusive row indexes) until a short page comes back and returns all rows.
+ * On the first error it returns { data: null, error } and the rows fetched so far are dropped.
+ */
 export async function fetchAllPages<T = any>(
   buildPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>
 ): Promise<{ data: T[] | null; error: any }> {
@@ -324,6 +348,10 @@ export const db = {
     return result;
   },
 
+  /**
+   * No id: insert. With id: partial update that sends only the fields that are defined.
+   * Throws on a Supabase error. Returns the row joined with `company` and `owner`.
+   */
   async saveContact(contact: Partial<Contact>): Promise<Contact> {
     const id = contact.id || crypto.randomUUID();
 
@@ -429,6 +457,10 @@ export const db = {
     } as Contact;
   },
 
+  /**
+   * Excel import: inserts all rows in one request, then (if uploadLogInfo is given) one import_logs row.
+   * Throws if the contact insert fails; a failed import_logs insert is ignored and gives importLogId null.
+   */
   async batchInsertContacts(
     contactsToInsert: Partial<Contact>[],
     uploadLogInfo?: { fileName: string; uploadedBy?: string; flaggedCount: number }
@@ -692,6 +724,7 @@ export const db = {
     notifyCRMEvent('crm_reminders_updated');
   },
 
+  /** Deletes duplicate open auto follow-up reminders, keeping the newest one per contact. */
   async deduplicateReminders(): Promise<{ removedCount: number }> {
     let reminders: Reminder[] = [];
     if (supabase) {
@@ -740,6 +773,7 @@ export const db = {
     return { removedCount: toDeleteIds.length };
   },
 
+  /** Deletes reminders whose contact no longer exists (or that have no contact). */
   async cleanupOrphanedReminders(): Promise<{ removedCount: number }> {
     let contacts: Array<{ id: string }> = [];
     if (supabase) {
@@ -807,6 +841,7 @@ export const db = {
       !isBounceMessage(e.sender_email || '', e.subject || '', e.body || '');
     if (supabase) {
       // Bounce reports are filtered by content, so fetch the few fields needed rather than a head count.
+      // Note: not paginated, so PostgREST's default 1000-row cap limits this count.
       const { data, error } = await supabase
         .from('emails')
         .select('sender_email, subject, body')
@@ -831,6 +866,7 @@ export const db = {
           return query.range(from, to);
         });
         if (!error && data) {
+          // Note: crm_team_members is only written in local mode, so with Supabase `sender` is usually null.
           const team = getLocal<TeamMember[]>('team_members', INITIAL_TEAM);
           const result = data.map((e: any) => ({
             ...e,
@@ -913,6 +949,10 @@ export const db = {
     } as EmailRecord;
   },
 
+  /**
+   * Synced replies for the Inbox view: interactions whose text matches what inboundSyncService writes
+   * ('📥 Inbound Email Reply Received'). Not paginated, so capped at 1000 rows with Supabase.
+   */
   async getAllInboundInteractions(): Promise<Array<Interaction & { contact?: Contact | null }>> {
     if (supabase) {
       const { data, error } = await supabase
@@ -1034,6 +1074,7 @@ export const db = {
         const [sentEmailsRes, inboundRepliesRes, contactsRes, interactionsRes, teamMembersRes] =
           await Promise.all([
             // All sent emails in the last 7+ days (for breakdown + weekly metrics)
+            // Note: only 7 days are fetched, so emailsLastWeek misses any part of last week older than that.
             supabase
               .from('emails')
               .select('id, contact_id, sent_at, replied_at, reply_count, sent_by, status, subject')
@@ -1564,6 +1605,7 @@ export const db = {
     }
   },
 
+  /** Wipes this browser's local-mode data, drafts and active member. Supabase data is not touched. */
   clearAllLocalData(): void {
     localStorage.removeItem('crm_contacts');
     localStorage.removeItem('crm_companies');

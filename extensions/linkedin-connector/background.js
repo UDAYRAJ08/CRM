@@ -4,6 +4,15 @@
 // on behalf of CRM sites the user explicitly linked from the popup. The cookies never leave the extension.
 // A site is linked by granting Chrome's host permission for it, then it gets the
 // page-bridge content script. Every request is re-checked against the stored list.
+//
+// Message flow: CRM page (src/lib/linkedinExtensionBridge.ts) -> window.postMessage ->
+// content-bridge.js -> chrome.runtime.sendMessage -> handle() below -> reply goes back the same way.
+// Manifest permissions: cookies (read li_at/JSESSIONID), storage (linked sites, invite quota),
+// scripting (register/inject the bridge), host https://*.linkedin.com/*, and an optional host
+// permission requested per CRM site when the user presses "Link this CRM" in the popup.
+// State lives in chrome.storage.local: linkedOrigins, pendingLinkOrigin, inviteQuota.
+// After changing any file here, bump "version" in manifest.json and run `npm run pack:extension`
+// (also run by `npm run build`); users must download the new zip and reload the unpacked extension.
 
 const VERSION = chrome.runtime.getManifest().version;
 const LINKEDIN = 'https://www.linkedin.com';
@@ -17,6 +26,7 @@ async function getLinkedOrigins() {
   return Array.isArray(list) ? list : [];
 }
 
+// Stable content-script id per origin, so linking again replaces the old registration.
 function scriptId(origin) {
   let h = 0;
   for (const ch of origin) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -159,6 +169,8 @@ async function getSession() {
 // same session shows up from a server. Only these fixed actions exist, so a linked page
 // cannot make arbitrary LinkedIn requests.
 
+// Per-browser invite cap, counted here in chrome.storage and reset by UTC date. It is separate from
+// the CRM's per-account limits in linkedin_accounts and from the MCP limit in api/_lib/mcpTools.ts.
 const DAILY_INVITE_LIMIT = 15;
 const QUOTA_KEY = 'inviteQuota';
 
@@ -243,6 +255,7 @@ async function searchPeople(payload) {
   };
 }
 
+// Counts against DAILY_INVITE_LIMIT. Profile views and messages have no limit inside the extension.
 async function sendInvite(payload) {
   const vanity = typeof payload?.vanity === 'string' ? payload.vanity.trim() : '';
   const note = typeof payload?.note === 'string' ? payload.note.slice(0, 300) : '';

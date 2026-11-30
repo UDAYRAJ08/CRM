@@ -2,6 +2,13 @@
  * Cryptographic Password Management and Hashing Utility
  * Uses native Web Cryptography API (crypto.subtle SHA-256) with salting
  * to ensure passwords are never stored or compared in plain text.
+ *
+ * Callers: TeamContext (hashPassword, for member PINs) and aiConfig (maskApiKey, encrypt/decryptSecret).
+ * The password helpers (saveUserPassword, verifyUserPassword, verifyEmailCredentials) are only used by
+ * tests; real sign-in goes through Supabase Auth (AuthContext). Env: VITE_WORKSPACE_PASSWORD.
+ * Security: the salts are constants in the shipped bundle and SHA-256 is fast, so these hashes protect
+ * little against offline guessing. encryptSecret is XOR + base64 obfuscation, not encryption: anyone
+ * who can read localStorage can recover the keys.
  */
 
 const SALT_PREFIX = 'nexus_crm_salt_v1_secure:';

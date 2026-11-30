@@ -1,4 +1,14 @@
 -- Persona PIN & Multi-Account LinkedIn RLS Update
+-- ==============================================================================
+-- SUPERSEDED - do not run on a new project. Kept for history.
+-- Adds team_members.pin (security_hardening.sql adds it too) and OPENS two
+-- policies: any signed-in user may write any linkedin_accounts row and update
+-- any team_members row. security_hardening.sql and audit_fixes.sql replace both.
+-- Running this AFTER those files re-opens the holes they closed, because
+-- policies OR together (the audit_fixes.sql trigger still blocks role/login changes).
+-- Depends on: schema.sql and linkedin_schema.sql (linkedin_accounts).
+-- Re-run: safe (drop-then-create).
+-- ==============================================================================
 
 -- 1. Add pin column to team_members
 alter table team_members add column if not exists pin text;

@@ -1,3 +1,11 @@
+// LinkedIn Prospecting Agent modal, opened from LinkedInView. Three steps: search (keywords or a
+// LinkedIn search URL, with title/negative/location filters), review (pick prospects, blank or AI note),
+// running (dispatchAgentBatchWithJitter sends invites one by one with 45-120s random waits in this tab).
+// All LinkedIn calls go through the Chrome extension via linkedinAutomationService.ts.
+// Gotcha: the "saved account / custom cookie" UI is left from the old server-side flow. The cookies it
+// collects are passed along as cookieOverride and ignored, but they ARE written to localStorage
+// (crm_custom_li_at, crm_custom_jsessionid, crm_custom_raw_cookie).
+// parseLinkedInCookieInput is also used by LinkedInAccountsView.
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles, Search, Link as LinkIcon, Filter,
@@ -38,6 +46,10 @@ export interface ParsedCookiesResult {
   detectedKeys: string[];
 }
 
+/**
+ * Reads li_at/JSESSIONID from a Cookie-Editor JSON export, a raw Cookie header, or a bare li_at value.
+ * Returns null for empty input. Pure function; no storage or network.
+ */
 export function parseLinkedInCookieInput(input: string, fallbackCsrf = ''): ParsedCookiesResult | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
@@ -344,6 +356,8 @@ export const LinkedInAgentModal: React.FC<LinkedInAgentModalProps> = ({
   };
 
   /** 1-Click Visible Browser LinkedIn Connect (Launch Chrome & Capture Live Session) */
+  // Dev server only (vite.config.ts). In production the route does not exist, so res.json() fails
+  // and the user sees a generic "Browser Error".
   const handleLaunchBrowserLogin = async () => {
     setIsLaunchingBrowser(true);
     info('Opening Chrome...', 'A real Chrome browser window is opening. Please sign in to your LinkedIn account.');
@@ -838,6 +852,7 @@ export const LinkedInAgentModal: React.FC<LinkedInAgentModalProps> = ({
         {activeStep === 'search' && (
           <div className="space-y-5 max-w-3xl mx-auto">
             {/* LINKEDIN ACCOUNT & CREDENTIALS SELECTOR */}
+            {/* Legacy UI: the extension always uses this browser's own LinkedIn session, whatever is chosen here. */}
             <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-3.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2.5">

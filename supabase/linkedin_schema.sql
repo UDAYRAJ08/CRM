@@ -3,6 +3,17 @@
 -- Cookie-based automation (expandable to OAuth/Hybrid later)
 -- Run this in your Supabase SQL editor after schema.sql
 -- ==============================================================================
+-- Creates: contacts.linkedin_url, linkedin_accounts, linkedin_campaigns,
+-- linkedin_campaign_steps, linkedin_action_queue, reset_linkedin_daily_counters()
+-- and a pg_cron job that calls it at midnight UTC.
+-- Depends on: schema.sql (team_members, contacts). Enable pg_cron and pg_net under
+-- Database > Extensions first, or the cron section at the bottom fails.
+-- Re-run: safe (IF NOT EXISTS, drop-then-create policies; cron.schedule with the
+-- same job name replaces the job).
+-- Needed by: LinkedIn Outreach (src/lib/linkedinService.ts, linkedinQueueRunner.ts).
+-- Later files change it: security_hardening.sql replaces the linkedin_accounts write
+-- policy; audit_fixes.sql clears the *_encrypted credential columns.
+-- ==============================================================================
 
 create extension if not exists "pgcrypto";
 
@@ -21,6 +32,8 @@ create table if not exists linkedin_accounts (
   auth_type text not null default 'cookie' check (auth_type in ('cookie', 'oauth', 'hybrid')),
 
   -- Cookie-based auth (encrypted at rest using pgcrypto)
+  -- No longer written: LinkedIn revokes li_at used from a server, so the browser
+  -- extension acts instead. audit_fixes.sql nulls any old values.
   li_at_encrypted text,
   jsessionid_encrypted text,
 
@@ -190,6 +203,9 @@ alter table linkedin_campaigns      enable row level security;
 alter table linkedin_campaign_steps enable row level security;
 alter table linkedin_action_queue   enable row level security;
 
+-- Team-wide on purpose (any member may run any persona's account). security_hardening.sql
+-- later drops this "manage" policy and limits writes to the account's own login.
+-- The separate "view" policy below is then what keeps reads open.
 drop policy if exists "Authenticated users can manage linkedin accounts" on linkedin_accounts;
 create policy "Authenticated users can manage linkedin accounts"
   on linkedin_accounts for all
@@ -227,6 +243,8 @@ create policy "Authenticated users can manage action queue"
 -- ==============================================================================
 -- HELPER: Reset daily counters (called by pg_cron at midnight UTC)
 -- ==============================================================================
+-- security definer so the cron job can update every account past RLS.
+-- audit_fixes.sql revokes EXECUTE from API roles so a client cannot reset its own quota.
 create or replace function reset_linkedin_daily_counters()
 returns void language sql security definer as $$
   update linkedin_accounts

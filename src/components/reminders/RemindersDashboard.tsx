@@ -1,3 +1,15 @@
+/*
+ * RemindersDashboard: the Follow-ups page. Reminders split into Today / Overdue / Upcoming /
+ * Completed, "All team" or "Mine", multi-select (shift-click selects a range) with bulk
+ * complete / reopen / delete / follow-up email, and a cleanup banner (duplicates, orphans,
+ * completed history).
+ * Rendered in App.tsx (activeView 'reminders'). Reminders and contacts are App state, so every
+ * write here ends with onRefresh().
+ * Writes (lib/supabase.ts, reminders table): toggleReminder, bulkToggleReminders, deleteReminder,
+ * bulkDeleteReminders, deduplicateReminders, cleanupOrphanedReminders, clearCompletedReminders.
+ * Gotcha: "duplicates" only counts automatic follow-ups (followUpStep in lib/emailService.ts
+ * matches them by note text); hand-written reminders are never deduplicated.
+ */
 import React, { useState, useEffect, useRef } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useToast } from '../../context/ToastContext';
@@ -121,6 +133,7 @@ export const RemindersDashboard: React.FC<RemindersDashboardProps> = ({
   const currentList = getActiveList();
 
   // Prune any selectedIds that are no longer in currentList
+  // currentList is rebuilt every render, so this runs every render; returning `prev` unchanged avoids a render loop.
   useEffect(() => {
     setSelectedIds((prev) => {
       const currentIdSet = new Set(currentList.map((r) => r.id));
@@ -210,6 +223,7 @@ export const RemindersDashboard: React.FC<RemindersDashboardProps> = ({
     const targetIds = idsToToggle || Array.from(selectedIds);
     if (targetIds.length === 0) return;
 
+    // Small batches apply at once; more than 5 asks for confirmation first.
     if (targetIds.length > 5) {
       const actionText = markAsDone ? 'completed' : 'reopened';
       setConfirmConfig({
@@ -307,6 +321,7 @@ export const RemindersDashboard: React.FC<RemindersDashboardProps> = ({
   }
 
   // Orphaned reminders whose contact doesn't exist
+  // Skipped while contacts is empty, or a failed contacts load would flag every reminder.
   const orphanedReminders = contacts && contacts.length > 0
     ? reminders.filter((r) => !r.contact_id || !validContactIds.has(r.contact_id))
     : [];
@@ -389,6 +404,7 @@ export const RemindersDashboard: React.FC<RemindersDashboardProps> = ({
   };
 
   const handleCleanAll = () => {
+    // A plain variable, not state: the modal's checkbox callback and onConfirm share it without a re-render.
     let clearCompleted = true;
     setConfirmConfig({
       isOpen: true,

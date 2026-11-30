@@ -1,3 +1,9 @@
+// Accounts tab of the LinkedIn page: connect, refresh, edit, disconnect and delete the active member's
+// linkedin_accounts row, and list teammates' accounts with their daily usage.
+// Connect paths: (1) Chrome extension (the real one, works in production); (2) "launch browser"
+// via the dev-only /api/linkedin/launch-browser-login middleware in vite.config.ts; (3) pasting
+// li_at/JSESSIONID by hand. Paths 2 and 3 only mark the account active: the cookies are discarded
+// (connectLinkedInCookie ignores them) and all LinkedIn work still needs the extension.
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Plus, AlertCircle, CheckCircle2, Clock,
@@ -109,6 +115,7 @@ export const LinkedInAccountsView: React.FC<LinkedInAccountsViewProps> = ({ onOp
   }, [loadAccounts]);
 
   // Watch for expired accounts and show browser notification
+  // Nothing in the current code sets status 'expired', so in practice this does not fire.
   useEffect(() => {
     const expired = accounts.filter((a) => a.status === 'expired');
     if (expired.length > 0 && 'Notification' in window && Notification.permission === 'granted') {
@@ -593,6 +600,7 @@ export const LinkedInAccountsView: React.FC<LinkedInAccountsViewProps> = ({ onOp
               <div className="flex-grow border-t border-slate-200"></div>
             </div>
 
+            {/* Manual cookie paste below: the values are parsed for display but never stored or used (see handleConnect). */}
             {/* Tabs for manual input: JSON vs Fields */}
             <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
               <button

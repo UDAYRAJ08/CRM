@@ -1,6 +1,9 @@
 // Packs extensions/linkedin-connector into public/linkedin-connector.zip so the CRM can
 // offer it as a download (served as /linkedin-connector.zip). Dependency-free: writes a
 // "stored" (uncompressed) zip, which Chrome and every unzip tool accept.
+// Run with `npm run pack:extension`; `npm run build` runs it first via the "prebuild" script.
+// The zip is gitignored, so it only exists after a build. The download link is in
+// src/components/linkedin/LinkedInExtensionGuide.tsx.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -4,6 +4,14 @@ import { TOOLS, ToolError } from './_lib/mcpTools.js';
 
 // Remote MCP server (Streamable HTTP, stateless, JSON responses) so Claude can use the CRM as a connector.
 // Sign-in is Supabase's OAuth 2.1 server; the bearer token is a normal Supabase session token.
+//
+// Request flow: POST /api/mcp -> requireUser() checks the token against Supabase Auth -> the login must
+// map to a team_members row (auth_user_id) -> JSON-RPC dispatch. Tools live in ./_lib/mcpTools.ts.
+// Tools run with the SERVICE-ROLE client (adminDb), so RLS does not apply: every check a tool needs
+// must be written in the tool itself. memberId is the caller's team_members.id.
+// Discovery: a 401 points clients at /.well-known/oauth-protected-resource (api/oauth-metadata.ts via vercel.json).
+// Env (server only): SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (VITE_ names are fallbacks).
+// Not served by `vite dev`; use `vercel dev` or a deployment to test it.
 
 const SUPPORTED_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
@@ -16,6 +24,7 @@ const INSTRUCTIONS = [
   'When you read LinkedIn messages and find a reply from someone in the CRM, call record_linkedin_reply with their profile URL and the reply text.',
 ].join('\n');
 
+/** Public origin of this deployment, rebuilt from Vercel's forwarded headers. Also used by oauth-metadata.ts. */
 export function baseUrl(req: any): string {
   const proto = String(req.headers?.['x-forwarded-proto'] || 'https').split(',')[0].trim();
   const host = String(req.headers?.['x-forwarded-host'] || req.headers?.host || '').split(',')[0].trim();
@@ -55,6 +64,7 @@ export default async function handler(req: any, res: any) {
   if (!memberId) return res.status(403).json(rpcError(null, -32001, 'Only CRM team members can use this connector.'));
 
   const msg = req.body;
+  // JSON-RPC batches (arrays) are rejected on purpose: MCP 2025-06-18 dropped batching.
   if (!msg || typeof msg !== 'object' || Array.isArray(msg) || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
     return res.status(400).json(rpcError(null, -32600, 'Invalid JSON-RPC request'));
   }
@@ -80,6 +90,8 @@ export default async function handler(req: any, res: any) {
       const tool = TOOLS.find((t) => t.name === params?.name);
       if (!tool) return res.status(200).json(rpcError(id, -32602, `Unknown tool: ${String(params?.name)}`));
       const args = params?.arguments && typeof params.arguments === 'object' ? params.arguments : {};
+      // Tool failures go back as a normal result with isError, so Claude can read the message;
+      // only ToolError text is shown, other errors are logged and replaced with a generic message.
       try {
         const out = await tool.run({ db, memberId }, args);
         return res.status(200).json(rpcResult(id, { content: [{ type: 'text', text: JSON.stringify(out) }] }));

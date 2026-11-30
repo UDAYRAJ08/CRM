@@ -5,6 +5,14 @@
 -- everything that points at the extra rows to the kept row, deletes the extras,
 -- and adds unique rules so it cannot happen again.
 -- Run in the Supabase SQL editor. Safe to run again.
+-- Depends on: schema.sql (team_members). Run it last: the merge moves every
+-- foreign key that points at team_members, so tables from later files are covered
+-- only if they already exist. On a fresh project it just adds the unique indexes.
+-- Needed by: TeamContext sign-in, which relies on unique(auth_user_id) to detect
+-- that another tab already created the row.
+-- Known limit: if both duplicates own a linkedin_accounts row, moving the FK breaks
+-- unique(team_member_id) and the whole run fails; delete one account row first.
+-- Tested: src/lib/__tests__/teamMemberDedupeSql.test.ts.
 -- ==============================================================================
 
 do $$

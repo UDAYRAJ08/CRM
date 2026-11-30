@@ -1,3 +1,15 @@
+/*
+ * EmailComposerModal: write one email to one contact. Rich-text editor (contentEditable +
+ * document.execCommand), template chips, AI Draft Assistant, attachments (5 MB each), schedule
+ * send and auto-saved drafts.
+ * Rendered in App.tsx (handleOpenEmailComposer, handleResumeDraft). Also exports
+ * SCHEDULE_PRESETS, used by BulkEmailModal.
+ * Sending: sendEmailDirectly (lib/emailService.ts) delivers, logs the email on the contact and
+ * moves its automatic follow-ups along. Drafts: db.saveDraft / deleteDraft (localStorage only).
+ * A scheduled send is just a draft with scheduled_at; lib/scheduledEmailRunner.ts sends it, and
+ * only while a CRM tab is open.
+ * Gotcha: TEMPLATE_CHIPS hold hard-coded company copy ("Ingversions Digital").
+ */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useAuth } from '../../context/AuthContext';
@@ -187,8 +199,10 @@ export const EmailComposerModal: React.FC<EmailComposerModalProps> = ({
   const fontSizeRef    = useRef<HTMLDivElement>(null);
   const linkRef        = useRef<HTMLDivElement>(null);
   const scheduleRef    = useRef<HTMLDivElement>(null);
+  // Set after send / schedule / discard so handleClose and pending auto-saves don't recreate the draft.
   const hasSentRef     = useRef(false);
 
+  // The editor is uncontrolled: its HTML lives in the DOM and is read only when saving or sending.
   const getEditorContent = () => editorRef.current?.innerHTML || '';
   const getEditorText    = () => editorRef.current?.innerText  || '';
 
@@ -430,6 +444,8 @@ export const EmailComposerModal: React.FC<EmailComposerModalProps> = ({
     }
   }, [isOpen, subject, recipientEmail, currentDraftId, contact.id, isAiGenerated, activeSenderEmail, attachments, onDraftSaved]);
 
+  // 750 ms debounce. The timer keeps this render's saveDraft, so a subject or attachment set in the
+  // same handler (AI draft, template chip, file attach) is saved by the next auto-save or on close.
   const scheduleAutoSave = useCallback(() => {
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(() => {
@@ -516,6 +532,7 @@ export const EmailComposerModal: React.FC<EmailComposerModalProps> = ({
       onClose();
     } catch (err: any) {
       const msg = err.message || '';
+      // Resend's free tier only delivers to the account owner, so offer a test send or log-only instead of a plain error.
       if (err.isSandboxRestricted || msg.includes('only send testing emails') || msg.includes('not verified') || msg.includes('resend.com/domains')) {
         setSandboxError(msg);
       } else {

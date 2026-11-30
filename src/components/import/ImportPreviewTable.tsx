@@ -1,3 +1,9 @@
+/*
+ * ImportPreviewTable: preview table inside ExcelImportModal with tabs for valid, duplicate and
+ * invalid rows. Valid and duplicate rows have checkboxes (valid start ticked, duplicates
+ * unticked, set by lib/excelParser.ts); invalid rows can never be imported. Presentational only:
+ * selection state lives in ExcelImportModal.
+ */
 import React from 'react';
 import { ParsedContactRow } from '../../types/crm';
 import { StatusBadge } from '../ui/Badge';

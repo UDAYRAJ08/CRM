@@ -1,3 +1,14 @@
+/*
+ * Login state: wraps Supabase Auth (email + password). Provided in App.tsx;
+ * read with useAuth() by TeamContext, LoginPage, Header and others.
+ * - `user` is the Supabase auth user. CRM roles do NOT live here: TeamContext maps
+ *   the user to a team_members row and that row's role drives usePermissions.
+ * - Without VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY, dev builds fall back to a
+ *   fake local login stored in localStorage (any email/password works); production
+ *   builds refuse to sign anyone in.
+ * - signUp stores full_name and role in user_metadata. TeamContext ignores that
+ *   role; usePermissions only falls back to it when there is no active member.
+ */
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -205,6 +216,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+/** Current Supabase login plus signIn/signUp/signOut. Throws outside AuthProvider. */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {

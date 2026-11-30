@@ -5,6 +5,11 @@
  * replies to this page via window.postMessage. It only injects its bridge on CRM sites
  * the user explicitly linked from the extension popup, so on an unlinked site every
  * request simply times out ("not detected").
+ *
+ * Callers: linkedinService (profile refresh), linkedinAutomationService (search, invites, quota),
+ * linkedinQueueRunner (campaign actions), LinkedInAccountsView and LinkedInAgentModal (connect).
+ * Message types here must match ALLOWED in extensions/linkedin-connector/content-bridge.js.
+ * Tests: src/lib/__tests__/linkedinExtensionBridge.test.ts.
  */
 
 const PAGE_SOURCE = 'crm-page';
@@ -70,6 +75,8 @@ interface ExtensionReply {
 
 let counter = 0;
 
+// One postMessage round trip. A timeout is reported as EXTENSION_NOT_DETECTED, even if the
+// extension was in the middle of a slow LinkedIn call (that is why the action timeouts are 30s).
 function request(
   type: 'PING' | 'GET_SESSION' | 'SEARCH_PEOPLE' | 'SEND_INVITE' | 'QUOTA' | 'VIEW_PROFILE' | 'SEND_MESSAGE',
   timeoutMs: number,
@@ -102,6 +109,7 @@ function request(
   });
 }
 
+// The extension's own message is preferred, except for NOT_LOGGED_IN where the local text tells the user what to do.
 function toBridgeError(code: string | undefined, reply?: ExtensionReply): ExtensionBridgeError {
   const known = (code && code in ERROR_MESSAGES ? code : 'UNKNOWN') as ExtensionErrorCode;
   const message = known === 'NOT_LOGGED_IN' ? undefined : (reply?.message as string | undefined);

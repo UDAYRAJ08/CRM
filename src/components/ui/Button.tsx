@@ -1,3 +1,8 @@
+/*
+ * Shared button with colour variants and sizes. `isLoading` swaps the left icon for
+ * a spinner and disables the button. Defaults to variant 'primary'; pass
+ * type="button" inside forms unless it should submit.
+ */
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 

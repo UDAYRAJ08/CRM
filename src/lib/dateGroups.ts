@@ -1,3 +1,5 @@
+// Groups contacts by the local calendar day they were added, for the "Date Added" sections in
+// ContactList and ListDetailView. Pure; uses the browser's time zone and locale.
 import type { Contact } from '../types/crm';
 
 export interface DateGroup {

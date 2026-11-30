@@ -1,3 +1,17 @@
+/*
+ * App shell: providers, routing, global data and every top-level modal.
+ * Rendered from main.tsx.
+ * - Provider order (see App() at the bottom): Toast > Auth > Team. Team reads Auth;
+ *   everything reads Toast.
+ * - Routing is hash based (#contacts, #lists/<id>), no router library. The hash is
+ *   parsed into `activeView`; unknown hashes show the 404 view.
+ * - CRMMain loads contacts, reminders, deals, LinkedIn invites and list memberships
+ *   once, then passes them down as props. Views and modals fire `crm_*_updated`
+ *   window events (or call onRefresh) to trigger a reload.
+ * - Background runners started here while signed in: inbox sync (5 min),
+ *   scheduled email sender (30 s) and LinkedIn queue (60 s). They only run while a
+ *   CRM tab is open.
+ */
 import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { TeamProvider, useTeam } from './context/TeamContext';
@@ -45,6 +59,7 @@ const ActivityLogView = lazy(() => import('./components/lists/ActivityLogView').
 const ListDetailView = lazy(() => import('./components/lists/ListDetailView').then((m) => ({ default: m.ListDetailView })));
 const PipelineView = lazy(() => import('./components/pipeline/PipelineView').then((m) => ({ default: m.PipelineView })));
 
+/** Every page the shell can show. Must match the ids in layout/navItems.tsx and `validViews` below. */
 export type ViewType = 'dashboard' | 'pipeline' | 'contacts' | 'inbox' | 'drafts' | 'reminders' | 'companies' | 'imports' | 'linkedin' | 'linkedin-contacts' | 'lists' | 'activity' | '404';
 
 const ViewFallback: React.FC = () => (
@@ -54,6 +69,10 @@ const ViewFallback: React.FC = () => (
   </div>
 );
 
+/**
+ * The signed-in workspace. Shows a splash while auth/team load, LoginPage when
+ * signed out, OAuthConsentPage on /oauth/consent, otherwise the sidebar layout.
+ */
 const CRMMain: React.FC = () => {
   const { user, isLoading: isAuthLoading } = useAuth();
   const { activeMember, isLoading: isTeamLoading } = useTeam();
@@ -275,6 +294,8 @@ const CRMMain: React.FC = () => {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  // Setting the hash fires hashchange (handled above); setActiveView also covers
+  // re-selecting the current hash, which fires no event.
   const handleNavigate = (view: ViewType | string) => {
     window.location.hash = view;
     setActiveView(view as ViewType);
@@ -284,6 +305,7 @@ const CRMMain: React.FC = () => {
 
   // People we sent a LinkedIn invite to live on their own page, not in Contacts.
   // List contacts live on the Lists page; Contacts shows only the ones assigned to you.
+  // Other views (Inbox, Companies, Lists, Follow-ups, LinkedIn) get the unfiltered `contacts`.
   const [crmContacts, linkedinContacts] = useMemo(() => {
     const crm: Contact[] = [];
     const li: Contact[] = [];
@@ -396,6 +418,7 @@ const CRMMain: React.FC = () => {
     return <LoginPage />;
   }
 
+  // Checked after the login gate: the consent screen needs a signed-in user.
   if (window.location.pathname === '/oauth/consent') {
     return <OAuthConsentPage />;
   }
@@ -567,6 +590,7 @@ const CRMMain: React.FC = () => {
                   <ListsView onOpenList={(id) => (window.location.hash = `lists/${encodeURIComponent(id)}`)} />
                 ))}
 
+              {/* The nav hides Activity from non-managers; this also stops a typed #activity URL. */}
               {activeView === 'activity' &&
                 (isManager ? (
                   <ActivityLogView contacts={contacts} onSelectContact={(c) => setSelectedContact(c)} />
@@ -725,6 +749,7 @@ const CRMMain: React.FC = () => {
   );
 };
 
+// Order matters: TeamProvider calls useAuth(), and all three are used by CRMMain.
 export function App() {
   return (
     <ToastProvider>

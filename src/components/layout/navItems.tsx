@@ -1,3 +1,9 @@
+/*
+ * Navigation menu definition shared by Sidebar (desktop) and MobileNavDrawer.
+ * Each item id is a ViewType in App.tsx: clicking it sets the URL hash (#<id>)
+ * and App renders the matching view. To add a page, add it here, to ViewType and
+ * `validViews` in App.tsx, and render it in CRMMain.
+ */
 import React from 'react';
 import {
   Users,

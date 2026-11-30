@@ -1,3 +1,8 @@
+/*
+ * One stat tile on the Dashboard (DashboardView only). Shows a skeleton while
+ * loading, a dash plus `emptyMessage` when the value is 0, and an optional trend
+ * chip (green up / red down / grey flat).
+ */
 import React from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 

@@ -1,3 +1,9 @@
+/*
+ * App-wide toast notifications. ToastProvider is the outermost provider in
+ * App.tsx and renders the toast stack itself; call useToast() anywhere below it.
+ * Default lifetimes: success/info 4 s, warning 5 s, error 6 s. showToast with
+ * duration 0 keeps the toast until the user closes it.
+ */
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { CheckCircle2, AlertCircle, Info, X, AlertTriangle } from 'lucide-react';
 
@@ -97,6 +103,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 };
 
+/** success/error/info/warning(title, message?) helpers. Throws outside ToastProvider. */
 export function useToast() {
   const context = useContext(ToastContext);
   if (!context) {

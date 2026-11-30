@@ -1,3 +1,8 @@
+// Shared data types. Most interfaces mirror a Supabase table row (see supabase/schema.sql and the
+// other supabase/*.sql files); optional nested objects such as `company`, `owner`, `creator`,
+// `sender`, `contact` and `assignee` are filled by joins in lib/supabase.ts, not stored columns.
+// UI-only shapes: ParsedContactRow/ImportSummary (excelParser), Dashboard* (getDashboardStats),
+// ActivityFeedItem/ActivityCursor (contactLists activity feed).
 export type ContactStatus =
   | 'new'
   | 'contacted'
@@ -16,7 +21,9 @@ export interface TeamMember {
   email?: string;
   role?: string;
   avatar_url?: string;
+  /** Supabase Auth user id this member signs in as. */
   auth_user_id?: string;
+  /** SHA-256 hash of the member's PIN (see TeamContext / authCrypto.hashPassword), not the PIN itself. */
   pin?: string;
   created_at?: string;
 }
@@ -42,7 +49,9 @@ export interface Contact {
   owner_id?: string | null;
   owner?: TeamMember | null;
   status: ContactStatus;
+  /** Free-form labels. Some are set by code: 'Imported', 'Bounced', 'Inbound Lead', 'Replied'. */
   tags: string[];
+  /** Extra spreadsheet columns from imports (e.g. address, pin code), keyed by original header. */
   custom_fields: Record<string, any>;
   created_at: string;
   updated_at?: string;
@@ -69,7 +78,9 @@ export interface EmailRecord {
   ai_generated?: boolean;
   sent_by?: string | null;
   sender?: TeamMember | null;
+  /** Send time for outbound mail; the received time for inbound replies. */
   sent_at?: string;
+  /** 'received' marks a synced inbound reply (is_inbound is also set). */
   status: 'draft' | 'queued' | 'sent' | 'failed' | 'received';
   error_message?: string | null;
   replied_at?: string | null;
@@ -84,6 +95,7 @@ export interface Reminder {
   assigned_to?: string | null;
   assignee?: TeamMember | null;
   due_date: string;
+  /** Text starting "Follow-up <n>" marks an automatic follow-up (see emailService.followUpStep). */
   note: string;
   done: boolean;
   completed_at?: string | null;

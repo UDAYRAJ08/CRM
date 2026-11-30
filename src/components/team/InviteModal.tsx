@@ -1,3 +1,15 @@
+/*
+ * "Invite Team Members" dialog. Lazy-loaded by App.tsx; opened from the Header
+ * user menu ("Invite Colleagues").
+ * - An invite is just a sign-up URL with ?invite=true&email=&name=&role= (no token,
+ *   no server record). LoginPage reads it and pre-fills the sign-up form.
+ * - The chosen role is NOT applied: TeamContext gives new logins 'Sales
+ *   Representative'. An Admin must change the role afterwards.
+ * - "Send Email Invite" is limited to canManageTeam and goes through
+ *   emailService.sendEmailDirectly from the active member's mailbox.
+ *   "Copy Link" works for anyone.
+ * - Sent-invite history is stored only in this browser (localStorage).
+ */
 import React, { useState, useEffect } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useAuth } from '../../context/AuthContext';

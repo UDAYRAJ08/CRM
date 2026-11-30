@@ -1,3 +1,8 @@
+/*
+ * Page footer under every view (rendered once in App.tsx). Its Guide, Privacy and
+ * Status links open small static modals. "Status" only reports whether the
+ * Supabase env vars are set; it does not ping the database.
+ */
 import React, { useState } from 'react';
 import { CheckCircle2, Database } from 'lucide-react';
 import { isSupabaseConfigured } from '../../lib/supabase';

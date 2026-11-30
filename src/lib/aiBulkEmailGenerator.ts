@@ -2,6 +2,11 @@
 // AI BULK EMAIL GENERATOR ENGINE
 // Writes professional, conversion-focused B2B bulk emails highlighting the
 // company's services, capabilities, and value propositions with dynamic merge tags.
+// Callers: BulkEmailModal and AISettingsModal. Returns 3 subject/body variations that still contain
+// {{first_name}}/{{company}} tags; emailService.substituteMergeFields fills them per recipient.
+// Gotcha: failures do not raise errors. If every provider fails, providerUsed is 'local_fallback'
+// (fixed sample copy); if a provider's reply is not valid JSON, the built-in variations below are
+// returned with no flag set.
 // ==============================================================================
 
 import { executeAICompletion } from './multiAiService';

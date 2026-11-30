@@ -1,3 +1,9 @@
+/*
+ * "Email Activity — Last 7 Days" bar chart (recharts) on the Dashboard.
+ * Data: stats.dailyBreakdown from db.getDashboardStats(), one row per local day
+ * ('YYYY-MM-DD') with sent and replies counts. Clicking a day calls onBarClick,
+ * which DashboardView uses to open DayEmailsModal.
+ */
 import React from 'react';
 import {
   BarChart,
@@ -56,6 +62,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 // Custom bar shape that shows a pointer cursor
+// It also returns null for zero-height bars, so empty days draw nothing.
 const ClickableBar = (props: any) => {
   const { x, y, width, height, fill, onClick, radius } = props;
   if (!height || height <= 0) return null;

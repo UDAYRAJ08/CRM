@@ -1,3 +1,10 @@
+/*
+ * ListsView: the Lists page: every contact list with creator, age, contact count and unassigned
+ * count; archived lists behind a checkbox. All team members see all lists.
+ * Rendered in App.tsx (activeView 'lists' with no list id); onOpenList sets the hash lists/<id>,
+ * which App turns into ListDetailView.
+ * Data: listsDb.getLists (RPC get_contact_lists, lib/contactLists.ts).
+ */
 import React, { useCallback, useEffect, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { ListChecks, RefreshCw } from 'lucide-react';
